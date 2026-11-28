@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* SS Accessories design tokens — clean wholesale look. */
+@theme {
+  --color-brand: #047857;
+  --color-brand-dark: #065f46;
+  --color-brand-light: #ecfdf5;
+  --color-brand-border: #a7f3d0;
+  --color-page: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-ink: #334155;
+  --color-ink-black: #0f172a;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+
+  main {
+    padding-top: 1rem;
+  }
+
+  a {
+    color: var(--color-brand);
+  }
+}
+
+/* ── Subtle reveal-on-scroll ────────────────────────────────────────────── */
+/* Elements start hidden only when JS is present (the .js class is added by an
+   inline script in <head>). Without JS everything stays visible. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.45s ease,
+    transform 0.45s ease;
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

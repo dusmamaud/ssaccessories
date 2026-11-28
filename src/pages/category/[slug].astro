@@ -1,0 +1,58 @@
+---
+// SS Accessories — category page: product grid for one category.
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProductCard from '../../components/ProductCard.astro';
+
+export async function getStaticPaths() {
+  const categories = await getCollection('categories');
+  return categories.map((category) => ({
+    params: { slug: category.id },
+    props: { category },
+  }));
+}
+
+export interface Props {
+  category: CollectionEntry<'categories'>;
+}
+
+const { category } = Astro.props;
+const allProducts = await getCollection('products');
+const products = allProducts.filter(
+  (p) => p.data.category === category.id && p.data.inStock,
+);
+---
+
+<BaseLayout title={`${category.data.name} — SS Accessories`}>
+  <nav aria-label="Breadcrumb" class="reveal pt-4 text-sm text-slate-500">
+    <a href="/" class="hover:text-brand">Home</a>
+    <span aria-hidden="true"> / </span>
+    <span class="text-ink-black">{category.data.name}</span>
+  </nav>
+
+  <h1 class="reveal mt-2 text-2xl font-bold text-ink-black sm:text-3xl">
+    {category.data.name}
+  </h1>
+  {
+    category.data.description && (
+      <p class="reveal mt-1 max-w-2xl text-ink">{category.data.description}</p>
+    )
+  }
+  <p class="reveal mt-1 text-sm text-slate-500">
+    {products.length} item{products.length === 1 ? '' : 's'}
+  </p>
+
+  {
+    products.length > 0 ? (
+      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        {products.map((p) => (
+          <ProductCard product={p} />
+        ))}
+      </div>
+    ) : (
+      <p class="mt-8 rounded-xl border border-line bg-white p-6 text-center text-ink">
+        No products in this category yet — check back soon.
+      </p>
+    )
+  }
+</BaseLayout>

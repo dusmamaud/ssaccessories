@@ -1,0 +1,88 @@
+---
+// SS Accessories — product card (Quicksell model): square photo, name, bold
+// price, full-width ADD TO CART. "Price on request" when no price is set.
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { formatINR } from '../lib/settings';
+
+export interface Props {
+  product: CollectionEntry<'products'>;
+}
+
+const { product } = Astro.props;
+const p = product.data;
+const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
+---
+
+<article class="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md">
+  <a href={`/product/${product.id}/`} class="relative block aspect-square overflow-hidden bg-slate-100">
+    {
+      p.photo ? (
+        <Image
+          src={p.photo}
+          alt={p.name}
+          width={600}
+          height={600}
+          class="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
+        />
+      ) : (
+        <span class="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">
+          SS
+        </span>
+      )
+    }
+    {
+      p.demo && (
+        <span class="absolute left-2 top-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+          Demo
+        </span>
+      )
+    }
+  </a>
+  <div class="flex flex-1 flex-col p-3">
+    <a href={`/product/${product.id}/`}>
+      <h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand">
+        {p.name}
+      </h3>
+    </a>
+    <p class="mt-1.5 text-base font-bold text-ink-black">
+      {priceLabel}
+      {
+        p.price != null && p.mrp != null && p.mrp > p.price && (
+          <span class="ml-2 text-sm font-normal text-slate-400 line-through">
+            {formatINR(p.mrp)}
+          </span>
+        )
+      }
+    </p>
+    {
+      p.moq != null && (
+        <p class="mt-0.5 text-xs text-slate-500">MOQ: {p.moq}</p>
+      )
+    }
+    <div class="flex-1"></div>
+    {
+      p.inStock ? (
+        <button
+          type="button"
+          data-add-to-cart
+          data-slug={product.id}
+          data-name={p.name}
+          data-price={p.price != null ? String(p.price) : ''}
+          data-photo={p.photo?.src ?? ''}
+          class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+        >
+          ADD TO CART
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled
+          class="mt-3 w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500"
+        >
+          Out of stock
+        </button>
+      )
+    }
+  </div>
+</article>

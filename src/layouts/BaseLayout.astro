@@ -1,0 +1,235 @@
+---
+// SS Accessories — shared page shell: header, footer, floating WhatsApp
+// button, the Quicksell-style WhatsApp-number gate (first ADD TO CART asks
+// for the buyer's number), and the global cart wiring.
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getSettings, ownerWhatsApp } from '../lib/settings';
+
+export interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
+const metaDescription =
+  description ?? `${settings.shopName} — ${settings.tagline ?? 'Wholesale mobile & electrical accessories'}. Browse the catalogue, add to cart and order on WhatsApp.`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- Marks JS as available so .reveal elements may start hidden (see
+         global.css). Without JS the class is never added and content is
+         always visible. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={metaDescription} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={metaDescription} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <Header shopName={settings.shopName} />
+    <main class="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
+      <slot />
+    </main>
+    <Footer settings={settings} />
+
+    {
+      ownerWa && (
+        <a
+          href={`https://wa.me/${ownerWa}`}
+          target="_blank"
+          rel="noopener"
+          aria-label="Chat with the shop on WhatsApp"
+          class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition-transform hover:scale-105"
+        >
+          <svg viewBox="0 0 24 24" class="h-7 w-7 fill-current" aria-hidden="true">
+            <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4Zm-3.6 4.7c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.5 1.1 2.6c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-2.2-1.1c-.3-.1-.5-.2-.7.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-2.2-1.4 8.3 8.3 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.5-.6c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5L8.6 9c-.2-.5-.4-.6-.6-.6h-.6Z" />
+          </svg>
+        </a>
+      )
+    }
+
+    <!-- WhatsApp-number gate: first ADD TO CART asks for the buyer's number
+         (Quicksell model — the cart is keyed to it). -->
+    <div
+      id="phone-gate"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="phone-gate-title"
+    >
+      <div class="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+        <div class="flex items-start justify-between">
+          <h2 id="phone-gate-title" class="text-lg font-bold text-ink-black">
+            Enter your WhatsApp number
+          </h2>
+          <button
+            type="button"
+            id="phone-gate-close"
+            aria-label="Close"
+            class="rounded p-1 text-2xl leading-none text-slate-400 hover:text-slate-700"
+          >
+            &times;
+          </button>
+        </div>
+        <p class="mt-1 text-sm text-ink">
+          Your cart and orders are linked to this number. The shop will call
+          you on it to confirm your order.
+        </p>
+        <form id="phone-gate-form" class="mt-4">
+          <label for="phone-gate-input" class="text-sm font-medium text-ink-black">
+            WhatsApp number
+          </label>
+          <input
+            id="phone-gate-input"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="10-digit mobile number"
+            class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+          />
+          <p id="phone-gate-error" class="mt-1 hidden text-sm text-red-600">
+            Please enter a valid 10-digit Indian mobile number.
+          </p>
+          <button
+            type="submit"
+            class="mt-4 w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+          >
+            Continue
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      import {
+        addToCart,
+        cartCount,
+        getBuyerPhone,
+        normalizePhone,
+        setBuyerPhone,
+        type CartItem,
+      } from '../lib/cart';
+
+      // ── Cart badge ──────────────────────────────────────────────────────
+      const badges = Array.from(document.querySelectorAll('[data-cart-count]'));
+      function refreshBadges() {
+        const n = cartCount();
+        for (const b of badges) {
+          b.textContent = String(n);
+          b.classList.toggle('hidden', n === 0);
+        }
+      }
+      refreshBadges();
+      document.addEventListener('ss-cart-updated', refreshBadges);
+
+      // ── Reveal on scroll ────────────────────────────────────────────────
+      const revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (e.isIntersecting) {
+                e.target.classList.add('is-visible');
+                io.unobserve(e.target);
+              }
+            }
+          },
+          { threshold: 0.1 },
+        );
+        revealEls.forEach((el) => io.observe(el));
+      } else {
+        revealEls.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      // ── Phone gate + ADD TO CART ────────────────────────────────────────
+      const gate = document.getElementById('phone-gate') as HTMLDivElement;
+      const gateForm = document.getElementById('phone-gate-form') as HTMLFormElement;
+      const gateInput = document.getElementById('phone-gate-input') as HTMLInputElement;
+      const gateError = document.getElementById('phone-gate-error') as HTMLParagraphElement;
+      const gateClose = document.getElementById('phone-gate-close') as HTMLButtonElement;
+
+      let pendingAdd: { item: Omit<CartItem, 'qty'>; qty: number } | null = null;
+
+      function openGate() {
+        gate.classList.remove('hidden');
+        gate.classList.add('flex');
+        gateInput.value = '';
+        gateError.classList.add('hidden');
+        gateInput.focus();
+      }
+
+      function closeGate() {
+        gate.classList.add('hidden');
+        gate.classList.remove('flex');
+        pendingAdd = null;
+      }
+
+      gateClose.addEventListener('click', closeGate);
+      gate.addEventListener('click', (e) => {
+        if (e.target === gate) closeGate();
+      });
+
+      gateForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const phone = normalizePhone(gateInput.value);
+        if (!phone) {
+          gateError.classList.remove('hidden');
+          gateInput.focus();
+          return;
+        }
+        setBuyerPhone(phone);
+        const pending = pendingAdd;
+        pendingAdd = null;
+        gate.classList.add('hidden');
+        gate.classList.remove('flex');
+        if (pending) {
+          addToCart(pending.item, pending.qty);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest(
+          '[data-add-to-cart]',
+        ) as HTMLElement | null;
+        if (!btn || btn.hasAttribute('disabled')) return;
+
+        const item: Omit<CartItem, 'qty'> = {
+          slug: btn.dataset.slug ?? '',
+          name: btn.dataset.name ?? '',
+          price: btn.dataset.price ? Number(btn.dataset.price) : null,
+          photo: btn.dataset.photo || null,
+        };
+        let qty = 1;
+        if (btn.dataset.qtyInput) {
+          const qtyEl = document.getElementById(btn.dataset.qtyInput) as HTMLInputElement | null;
+          qty = Math.max(1, Math.min(999, parseInt(qtyEl?.value ?? '1', 10) || 1));
+        }
+
+        if (!getBuyerPhone()) {
+          pendingAdd = { item, qty };
+          openGate();
+          return;
+        }
+
+        addToCart(item, qty);
+        const original = btn.textContent;
+        btn.textContent = 'Added ✓';
+        btn.setAttribute('disabled', '');
+        window.setTimeout(() => {
+          btn.textContent = original;
+          btn.removeAttribute('disabled');
+        }, 1200);
+      });
+    </script>
+  </body>
+</html>

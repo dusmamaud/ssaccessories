@@ -1,0 +1,17 @@
+name: Apple USB-C 20W Power Adapter
+category: chargers
+# No price printed on the box — price on request (never invent a price).
+description: >-
+  Apple 20W USB-C Power Adapter (Model A2246). Fast charging for iPhone and
+  iPad. Demo entry — wholesale price to be confirmed by the shop owner.
+specs: |-
+  20W USB-C fast charging
+  Model: A2246 (MUVR3HN/A)
+  Made in India
+  Mfg: 09/2025
+photo: '@assets/images/products/apple-usb-c-20w-front.jpg'
+gallery:
+  - '@assets/images/products/apple-usb-c-20w-back.jpg'
+inStock: true
+featured: true
+demo: true

@@ -1,0 +1,59 @@
+---
+// SS Accessories — sticky header: shop name, search, my orders, cart.
+export interface Props {
+  shopName: string;
+}
+
+const { shopName } = Astro.props;
+---
+
+<header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+  <div class="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
+    <a href="/" class="flex min-w-0 items-center gap-2">
+      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
+        SS
+      </span>
+      <span class="truncate text-lg font-bold tracking-tight text-ink-black">
+        {shopName}
+      </span>
+    </a>
+    <div class="flex-1"></div>
+    <a
+      href="/search"
+      aria-label="Search products"
+      class="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-ink-black"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    </a>
+    <a
+      href="/my-orders"
+      aria-label="My orders"
+      class="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-ink-black"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5" />
+      </svg>
+    </a>
+    <a
+      href="/cart"
+      aria-label="Cart"
+      class="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 hover:text-ink-black"
+    >
+      <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="9" cy="20" r="1.5" />
+        <circle cx="17" cy="20" r="1.5" />
+        <path d="M3 3h2l2.6 12.4a1 1 0 0 0 1 .6h8.7a1 1 0 0 0 1-.8L20 7H6" />
+      </svg>
+      <span
+        data-cart-count
+        class="absolute -right-0.5 -top-0.5 hidden h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white"
+      >
+        0
+      </span>
+    </a>
+  </div>
+</header>

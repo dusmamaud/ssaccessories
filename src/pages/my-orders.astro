@@ -1,0 +1,108 @@
+---
+// SS Accessories — My Orders: a retailer enters their WhatsApp number and
+// sees their own orders (via the get_my_orders RPC — anonymous users cannot
+// SELECT orders directly).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SUPABASE_CONFIGURED } from '../lib/supabase';
+---
+
+<BaseLayout title="My orders — SS Accessories">
+  <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">My orders</h1>
+
+  {
+    !SUPABASE_CONFIGURED ? (
+      <p class="reveal mt-6 rounded-xl border border-line bg-white p-6 text-center text-ink">
+        Order history is not set up yet — the shop is still connecting its
+        records. Your orders placed on WhatsApp are safe with the shop.
+      </p>
+    ) : (
+      <>
+        <form id="my-orders-form" class="reveal mt-6 flex max-w-xl gap-2">
+          <input
+            id="my-orders-phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="Your WhatsApp number (10 digits)"
+            class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+          />
+          <button
+            type="submit"
+            class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+          >
+            View orders
+          </button>
+        </form>
+        <p id="my-orders-error" class="mt-2 hidden text-sm text-red-600">
+          Please enter a valid 10-digit Indian mobile number.
+        </p>
+        <div id="my-orders-results" class="mt-6 space-y-4" />
+      </>
+    )
+  }
+
+  <script>
+    import { getMyOrders } from '../lib/supabase';
+    import { getBuyerPhone, normalizePhone, formatINR } from '../lib/cart';
+    import { el } from '../lib/dom';
+
+    const form = document.getElementById('my-orders-form') as HTMLFormElement | null;
+    if (form) {
+      const phoneInput = el<HTMLInputElement>('my-orders-phone');
+      const errorEl = el<HTMLParagraphElement>('my-orders-error');
+      const resultsEl = el<HTMLDivElement>('my-orders-results');
+      const saved = getBuyerPhone();
+      if (saved) phoneInput.value = saved.replace(/^91/, '');
+
+      const statusLabel = (s: string): [string, string] => {
+        if (s === 'confirmed') return ['Confirmed', 'bg-emerald-100 text-emerald-800'];
+        if (s === 'cancelled') return ['Cancelled', 'bg-red-100 text-red-800'];
+        return ['Pending', 'bg-amber-100 text-amber-800'];
+      };
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const phone = normalizePhone(phoneInput.value);
+        if (!phone) {
+          errorEl.classList.remove('hidden');
+          return;
+        }
+        errorEl.classList.add('hidden');
+        resultsEl.innerHTML = '<p class="text-ink">Loading your orders…</p>';
+        const orders = await getMyOrders(phone);
+        if (orders === null) {
+          resultsEl.innerHTML =
+            '<p class="rounded-xl border border-line bg-white p-6 text-center text-red-600">Could not load orders — please try again.</p>';
+          return;
+        }
+        if (orders.length === 0) {
+          resultsEl.innerHTML =
+            '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No orders found for this number yet.</p>';
+          return;
+        }
+        resultsEl.innerHTML = '';
+        for (const order of orders) {
+          const [label, cls] = statusLabel(order.status);
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-line bg-white p-5';
+          const itemsHtml = order.items
+            .map(
+              (it) =>
+                `<li class="flex justify-between gap-2 text-sm text-ink"><span>${it.product_name} × ${it.qty}</span><span class="font-semibold text-ink-black">${it.price != null ? formatINR(it.price * it.qty) : 'On request'}</span></li>`,
+            )
+            .join('');
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2">
+              <p class="font-bold text-ink-black">Order #${order.id.slice(0, 8)}</p>
+              <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}">${label}</span>
+              <span class="ml-auto text-sm text-slate-500">${new Date(order.created_at).toLocaleString('en-IN')}</span>
+            </div>
+            <ul class="mt-3 space-y-1">${itemsHtml}</ul>
+            <p class="mt-3 text-sm font-bold text-ink-black">Total (priced items): ${formatINR(order.total_amount)}</p>
+          `;
+          resultsEl.appendChild(card);
+        }
+      });
+    }
+  </script>
+</BaseLayout>

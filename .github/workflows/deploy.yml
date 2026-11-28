@@ -1,0 +1,49 @@
+# Deploy to Cloudflare Pages
+# Runs on every push to main: installs dependencies, builds the Astro site,
+# then deploys the `dist/` output to Cloudflare Pages.
+#
+# REQUIRED GITHUB SECRETS:
+#   CLOUDFLARE_API_TOKEN  — Cloudflare API token (Pages: Edit + Account Settings: Read)
+#   CLOUDFLARE_ACCOUNT_ID — Cloudflare account ID
+# The Cloudflare Pages project (name: ssaccessories) was created by the
+# user in the Cloudflare dashboard; the create step below is a harmless
+# no-op now that it exists.
+#
+# NOTE: cloudflare/pages-action was deprecated and removed by Cloudflare —
+# deploys now go through wrangler-action (`wrangler pages deploy`).
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Create Pages project if missing
+        # wrangler pages deploy does NOT auto-create the project (unlike the
+        # old pages-action), so create it first. Fails harmlessly once the
+        # project already exists — the deploy step below still runs.
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ssaccessories --production-branch main
+        continue-on-error: true
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name ssaccessories --commit-dirty=true

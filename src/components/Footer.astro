@@ -1,0 +1,69 @@
+---
+// SS Accessories — footer: about, contact (only what the owner provided),
+// category links, Kumbuild credit.
+import { getCollection } from 'astro:content';
+import type { Settings } from '../lib/settings';
+
+export interface Props {
+  settings: Settings;
+}
+
+const { settings } = Astro.props;
+const categories = await getCollection('categories');
+const year = new Date().getFullYear();
+const hasContact = Boolean(settings.phone || settings.address || settings.email);
+---
+
+<footer class="border-t border-line bg-white">
+  <div class="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
+    <div>
+      <p class="text-base font-bold text-ink-black">{settings.shopName}</p>
+      <p class="mt-2 text-sm leading-relaxed text-ink">
+        {settings.footerAbout}
+      </p>
+    </div>
+    <div>
+      <p class="text-base font-bold text-ink-black">Categories</p>
+      <ul class="mt-2 space-y-1.5 text-sm">
+        {
+          categories.map((c) => (
+            <li>
+              <a href={`/category/${c.id}/`} class="text-ink transition hover:text-brand">
+                {c.data.name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div>
+      <p class="text-base font-bold text-ink-black">Contact</p>
+      {
+        hasContact ? (
+          <ul class="mt-2 space-y-1.5 text-sm text-ink">
+            {settings.phone && <li>Phone: {settings.phone}</li>}
+            {settings.email && (
+              <li>
+                Email:{' '}
+                <a href={`mailto:${settings.email}`} class="hover:text-brand">
+                  {settings.email}
+                </a>
+              </li>
+            )}
+            {settings.address && <li class="whitespace-pre-line">{settings.address}</li>}
+          </ul>
+        ) : (
+          <p class="mt-2 text-sm text-ink">Contact details coming soon.</p>
+        )
+      }
+      <p class="mt-4 text-sm text-ink">
+        Wholesale only — every order is confirmed on the phone. No online
+        payment, no shipping.
+      </p>
+    </div>
+  </div>
+  <div class="border-t border-line py-4 text-center text-xs text-slate-500">
+    © {year}
+    {' '}{settings.shopName} · Powered by Kumbuild
+  </div>
+</footer>

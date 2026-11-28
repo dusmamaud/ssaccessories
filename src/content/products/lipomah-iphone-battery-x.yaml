@@ -1,0 +1,22 @@
+name: LIPOMAH iPhone Battery Service Pack — For X
+category: mobile-accessories
+# No price printed on the box — price on request (never invent a price).
+description: >-
+  LIPOMAH Diagnosable Cell — iPhone X battery service pack. Brand-new
+  finished battery with 0 cycle / 100% battery health, supports diagnostics
+  with no “Unknown Part” prompt. Demo entry — wholesale price to be
+  confirmed by the shop owner.
+specs: |-
+  For: iPhone X
+  Li-ion Polymer 3.81V ⎓ 10.35Whr
+  Capacity: 2716mAh
+  APN: 616-003
+  0 cycle / 100% battery health, supports diagnostics
+  No “Unknown Part” prompt
+  Includes battery tape for easy installation
+photo: '@assets/images/products/lipomah-iphone-battery-x-front.jpg'
+gallery:
+  - '@assets/images/products/lipomah-iphone-battery-x-back.jpg'
+inStock: true
+featured: true
+demo: true

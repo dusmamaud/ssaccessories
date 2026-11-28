@@ -1,0 +1,36 @@
+---
+// SS Accessories — order success page.
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Order placed — SS Accessories">
+  <div class="mx-auto mt-10 max-w-xl rounded-xl border border-line bg-white p-8 text-center">
+    <p class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-3xl text-brand">
+      ✓
+    </p>
+    <h1 class="mt-4 text-2xl font-bold text-ink-black">Order placed!</h1>
+    <p class="mt-2 leading-relaxed text-ink">
+      Your order has been sent to the shop on WhatsApp and saved for the
+      shop's records. The owner will call you shortly to verify the items and
+      confirm the order.
+    </p>
+    <p class="mt-2 text-sm text-slate-500">
+      Payment is fully manual — the shop will tell you how to pay when they
+      confirm the order.
+    </p>
+    <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+      <a
+        href="/"
+        class="rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+      >
+        Continue shopping
+      </a>
+      <a
+        href="/my-orders"
+        class="rounded-lg border border-line px-5 py-2.5 font-semibold text-ink-black transition hover:bg-slate-50"
+      >
+        View my orders
+      </a>
+    </div>
+  </div>
+</BaseLayout>

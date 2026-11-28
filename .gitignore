@@ -1,0 +1,13 @@
+# Dependencies + build output
+node_modules/
+dist/
+.astro/
+
+# Env (never commit real keys — see .env.example)
+.env
+.env.local
+.env.production
+
+# OS / editor
+.DS_Store
+Thumbs.db

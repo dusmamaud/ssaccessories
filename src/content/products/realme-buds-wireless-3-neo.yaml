@@ -1,0 +1,22 @@
+name: realme Buds Wireless 3 Neo
+category: earphones-neckband
+# MRP printed on the box: ₹2,999. Wholesale price to be confirmed by the
+# owner — the MRP is shown for now (demo entry).
+price: 2999
+mrp: 2999
+description: >-
+  realme Buds Wireless 3 Neo neckband in Black. 12-hour playback with a
+  11.2mm Bass Boost Driver. Demo entry — details and wholesale price to be
+  confirmed by the shop owner.
+specs: |-
+  12-hour playback
+  11.2mm Bass Boost Driver
+  Bluetooth 5.0
+  IPX4 sweat & splash resistant
+  Model: RMA2119
+  Colour: Black
+photo: '@assets/images/products/realme-buds-wireless-3-neo.jpg'
+gallery: []
+inStock: true
+featured: true
+demo: true

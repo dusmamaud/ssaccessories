@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","paths":{"@assets/*":["./src/assets/*"]},"resolveJsonModule":true},"extends":"astro/tsconfigs/strict"}

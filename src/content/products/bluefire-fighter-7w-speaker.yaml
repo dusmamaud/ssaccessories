@@ -1,0 +1,20 @@
+name: Bluefire Fighter Portable 7W Speaker
+category: speakers
+# No price printed on the box — price on request (never invent a price).
+description: >-
+  Bluefire Fighter portable Bluetooth speaker with Heavy Bass and Smart RGB
+  lights. Demo entry — wholesale price to be confirmed by the shop owner.
+specs: |-
+  BT version: V5.4
+  Speaker power: 7W (Φ52mm)
+  Battery: 1200mAh — usage about 2–5h
+  Charging: Type-C 5V, 1–2h
+  Effective distance: ≥10m
+  Smart RGB lights, Heavy Bass
+  Size: 91.2 × 102 × 56.3 mm
+photo: '@assets/images/products/bluefire-fighter-front.jpg'
+gallery:
+  - '@assets/images/products/bluefire-fighter-spec.jpg'
+inStock: true
+featured: true
+demo: true

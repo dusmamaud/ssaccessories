@@ -1,0 +1,11 @@
+# Build-script permissions (pnpm 11+).
+# pnpm 11 removed `onlyBuiltDependencies` from package.json — on pnpm 11/12
+# that field is silently ignored and `pnpm install` fails with
+# ERR_PNPM_IGNORED_BUILDS. Only `allowBuilds` here is read.
+# pnpm 10 (pinned by .github/workflows/deploy.yml via pnpm/action-setup)
+# still honours the `pnpm.onlyBuiltDependencies` field in package.json,
+# so both spellings are kept in sync.
+allowBuilds:
+  esbuild: true
+  sharp: true
+  workerd: true

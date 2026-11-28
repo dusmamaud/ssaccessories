@@ -1,0 +1,322 @@
+---
+// SS Accessories — cart + order form.
+// The cart lives in localStorage (see src/lib/cart.ts). On submit the order
+// is saved to Supabase when configured (place_order RPC) and always handed
+// to the owner on WhatsApp via wa.me. When the owner WhatsApp number is not
+// set yet, the full order summary is shown on screen with a copy button
+// instead of a broken link.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSettings, ownerWhatsApp } from '../lib/settings';
+
+const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
+---
+
+<BaseLayout title="Cart — SS Accessories">
+  <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">Your cart</h1>
+
+  <!-- Empty state -->
+  <div id="cart-empty" class="reveal mt-6 hidden rounded-xl border border-line bg-white p-8 text-center">
+    <p class="text-lg font-semibold text-ink-black">Your cart is empty</p>
+    <p class="mt-1 text-ink">Browse the catalogue and add products to order.</p>
+    <a
+      href="/"
+      class="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+    >
+      Browse products
+    </a>
+  </div>
+
+  <div id="cart-main" class="hidden">
+    <div class="mt-6 grid gap-6 lg:grid-cols-5">
+      <!-- Items -->
+      <div class="lg:col-span-3">
+        <div id="cart-items" class="space-y-3"></div>
+        <button
+          type="button"
+          id="clear-cart"
+          class="mt-4 text-sm text-red-600 underline hover:text-red-800"
+        >
+          Clear cart
+        </button>
+      </div>
+
+      <!-- Summary + order form -->
+      <div class="lg:col-span-2">
+        <div class="rounded-xl border border-line bg-white p-5">
+          <h2 class="text-lg font-bold text-ink-black">Order summary</h2>
+          <p id="cart-total" class="mt-2 text-2xl font-bold text-ink-black"></p>
+          <p id="cart-on-request" class="mt-1 hidden text-sm text-amber-700">
+            Some items are “Price on request” — the shop will confirm their
+            price on the phone.
+          </p>
+
+          <form id="order-form" class="mt-5 space-y-3">
+            <div>
+              <label for="order-name" class="text-sm font-medium text-ink-black">
+                Your name *
+              </label>
+              <input
+                id="order-name"
+                type="text"
+                required
+                autocomplete="name"
+                placeholder="e.g. Ramesh Kumar"
+                class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+              />
+            </div>
+            <div>
+              <label for="order-shop" class="text-sm font-medium text-ink-black">
+                Shop name (optional)
+              </label>
+              <input
+                id="order-shop"
+                type="text"
+                autocomplete="organization"
+                placeholder="e.g. Kumar Mobile"
+                class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+              />
+            </div>
+            <div>
+              <label for="order-phone" class="text-sm font-medium text-ink-black">
+                WhatsApp number *
+              </label>
+              <input
+                id="order-phone"
+                type="tel"
+                inputmode="tel"
+                required
+                autocomplete="tel"
+                placeholder="10-digit mobile number"
+                class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+              />
+              <p id="order-phone-error" class="mt-1 hidden text-sm text-red-600">
+                Please enter a valid 10-digit Indian mobile number.
+              </p>
+            </div>
+            <p id="order-error" class="hidden text-sm text-red-600"></p>
+            <button
+              type="submit"
+              id="order-submit"
+              class="w-full rounded-lg bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-dark"
+            >
+              Place order on WhatsApp
+            </button>
+            <p class="text-center text-xs text-slate-500">
+              No online payment — the shop calls you to verify and confirm.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fallback when the owner WhatsApp number is not set yet -->
+  <div id="order-fallback" class="mt-6 hidden rounded-xl border border-line bg-white p-6">
+    <h2 class="text-lg font-bold text-ink-black">Order placed — send it to the shop</h2>
+    <p class="mt-1 text-sm text-ink">
+      The shop's WhatsApp number is not set on the site yet, so copy this
+      order summary and send it to the shop on WhatsApp yourself.
+    </p>
+    <textarea
+      id="order-summary-text"
+      readonly
+      rows="10"
+      class="mt-3 w-full rounded-lg border border-line bg-slate-50 p-3 font-mono text-sm text-ink-black"
+    ></textarea>
+    <button
+      type="button"
+      id="copy-summary"
+      class="mt-3 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+    >
+      Copy order summary
+    </button>
+    <a href="/" class="ml-3 text-sm font-medium text-brand hover:underline">
+      Continue shopping
+    </a>
+  </div>
+
+  <!-- Owner WhatsApp number for the wa.me handoff (read by the script below) -->
+  <div id="cart-config" data-owner-wa={ownerWa} hidden></div>
+
+  <script>
+    import {
+      loadCart,
+      setCartQty,
+      removeFromCart,
+      clearCart,
+      cartTotal,
+      getBuyerPhone,
+      normalizePhone,
+      formatINR,
+      type CartItem,
+    } from '../lib/cart';
+    import { placeOrder } from '../lib/supabase';
+    import { el } from '../lib/dom';
+
+    const ownerWa = el<HTMLDivElement>('cart-config').dataset.ownerWa ?? '';
+
+    const emptyEl = el<HTMLDivElement>('cart-empty');
+    const mainEl = el<HTMLDivElement>('cart-main');
+    const itemsEl = el<HTMLDivElement>('cart-items');
+    const totalEl = el<HTMLParagraphElement>('cart-total');
+    const onRequestEl = el<HTMLParagraphElement>('cart-on-request');
+    const form = el<HTMLFormElement>('order-form');
+    const nameInput = el<HTMLInputElement>('order-name');
+    const shopInput = el<HTMLInputElement>('order-shop');
+    const phoneInput = el<HTMLInputElement>('order-phone');
+    const phoneError = el<HTMLParagraphElement>('order-phone-error');
+    const orderError = el<HTMLParagraphElement>('order-error');
+    const submitBtn = el<HTMLButtonElement>('order-submit');
+    const fallbackEl = el<HTMLDivElement>('order-fallback');
+    const summaryText = el<HTMLTextAreaElement>('order-summary-text');
+    const copyBtn = el<HTMLButtonElement>('copy-summary');
+    const clearBtn = el<HTMLButtonElement>('clear-cart');
+
+    const savedPhone = getBuyerPhone();
+    if (savedPhone) phoneInput.value = savedPhone.replace(/^91/, '');
+
+    function buildSummary(items: CartItem[], name: string, shop: string, phone: string): string {
+      const lines = ['New order — SS Accessories', '--------------------------'];
+      items.forEach((item, i) => {
+        const lineTotal = item.price != null ? ` — ${formatINR(item.price * item.qty)}` : ' — Price on request';
+        lines.push(`${i + 1}. ${item.name} × ${item.qty}${lineTotal}`);
+      });
+      const { priced, hasOnRequest } = cartTotal();
+      lines.push('--------------------------');
+      lines.push(`Total (priced items): ${formatINR(priced)}`);
+      if (hasOnRequest) lines.push('(+ items on request — price to be confirmed)');
+      lines.push('');
+      lines.push(`Retailer: ${name}`);
+      if (shop) lines.push(`Shop: ${shop}`);
+      lines.push(`WhatsApp: +${phone}`);
+      return lines.join('\n');
+    }
+
+    function render(): void {
+      const items = loadCart();
+      if (items.length === 0) {
+        emptyEl.classList.remove('hidden');
+        mainEl.classList.add('hidden');
+        return;
+      }
+      emptyEl.classList.add('hidden');
+      mainEl.classList.remove('hidden');
+
+      itemsEl.innerHTML = '';
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'flex gap-3 rounded-xl border border-line bg-white p-3';
+        const photo = item.photo
+          ? `<img src="${item.photo}" alt="" class="h-20 w-20 shrink-0 rounded-lg object-cover bg-slate-100" />`
+          : `<span class="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg font-bold text-slate-300">SS</span>`;
+        const priceText = item.price != null ? formatINR(item.price) : 'Price on request';
+        const lineTotal = item.price != null ? formatINR(item.price * item.qty) : '—';
+        row.innerHTML = `
+          ${photo}
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-ink-black">${item.name}</p>
+            <p class="text-sm text-slate-500">${priceText} each</p>
+            <div class="mt-2 flex items-center gap-2">
+              <button type="button" data-dec="${item.slug}" aria-label="Decrease quantity" class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-50">−</button>
+              <span class="w-8 text-center text-sm font-semibold text-ink-black">${item.qty}</span>
+              <button type="button" data-inc="${item.slug}" aria-label="Increase quantity" class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-50">+</button>
+              <span class="ml-auto text-sm font-bold text-ink-black">${lineTotal}</span>
+            </div>
+          </div>
+          <button type="button" data-remove="${item.slug}" aria-label="Remove item" class="self-start rounded p-1 text-xl leading-none text-slate-400 hover:text-red-600">&times;</button>
+        `;
+        itemsEl.appendChild(row);
+      }
+
+      const { priced, hasOnRequest } = cartTotal();
+      totalEl.textContent = `Total: ${formatINR(priced)}`;
+      onRequestEl.classList.toggle('hidden', !hasOnRequest);
+    }
+
+    itemsEl.addEventListener('click', (e) => {
+      const t = (e.target as HTMLElement).closest('button');
+      if (!t) return;
+      const items = loadCart();
+      if (t.dataset.inc) {
+        const it = items.find((i) => i.slug === t.dataset.inc);
+        if (it) setCartQty(it.slug, it.qty + 1);
+      } else if (t.dataset.dec) {
+        const it = items.find((i) => i.slug === t.dataset.dec);
+        if (it) setCartQty(it.slug, it.qty - 1);
+      } else if (t.dataset.remove) {
+        removeFromCart(t.dataset.remove);
+      }
+      render();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      clearCart();
+      render();
+    });
+    document.addEventListener('ss-cart-updated', render);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      orderError.classList.add('hidden');
+      const phone = normalizePhone(phoneInput.value);
+      if (!phone) {
+        phoneError.classList.remove('hidden');
+        phoneInput.focus();
+        return;
+      }
+      phoneError.classList.add('hidden');
+      const name = nameInput.value.trim();
+      const shop = shopInput.value.trim();
+      if (!name) {
+        nameInput.focus();
+        return;
+      }
+
+      const items = loadCart();
+      if (items.length === 0) return;
+      submitBtn.setAttribute('disabled', '');
+      submitBtn.textContent = 'Placing order…';
+
+      const { priced } = cartTotal();
+      // Save to Supabase when configured (order history). A failure here
+      // never blocks the WhatsApp order — the order still goes through.
+      await placeOrder({
+        name,
+        shopName: shop,
+        phone,
+        items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty })),
+        total: priced,
+      });
+
+      const summary = buildSummary(items, name, shop, phone);
+      clearCart();
+
+      if (ownerWa) {
+        window.open(`https://wa.me/${ownerWa}?text=${encodeURIComponent(summary)}`, '_blank');
+        window.location.href = '/order-success/';
+      } else {
+        mainEl.classList.add('hidden');
+        summaryText.value = summary;
+        fallbackEl.classList.remove('hidden');
+        fallbackEl.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(summaryText.value);
+        copyBtn.textContent = 'Copied ✓';
+      } catch {
+        summaryText.select();
+        document.execCommand('copy');
+        copyBtn.textContent = 'Copied ✓';
+      }
+      window.setTimeout(() => {
+        copyBtn.textContent = 'Copy order summary';
+      }, 1500);
+    });
+
+    render();
+  </script>
+</BaseLayout>

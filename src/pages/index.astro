@@ -1,0 +1,123 @@
+---
+// SS Accessories — homepage: search, category tiles, featured products,
+// how ordering works.
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { getSettings } from '../lib/settings';
+
+const settings = await getSettings();
+const categories = await getCollection('categories');
+const products = await getCollection('products');
+const published = products.filter((p) => p.data.inStock);
+const featured = published.filter((p) => p.data.featured);
+
+const countFor = (slug: string) => published.filter((p) => p.data.category === slug).length;
+---
+
+<BaseLayout title={`${settings.shopName} — Wholesale Mobile & Electrical Accessories`}>
+  <!-- Hero -->
+  <section class="reveal pt-4 text-center sm:pt-8">
+    <h1 class="text-3xl font-bold tracking-tight text-ink-black sm:text-4xl">
+      {settings.shopName}
+    </h1>
+    <p class="mx-auto mt-2 max-w-xl text-base text-ink">
+      {settings.tagline} — browse the catalogue, add products to your cart
+      and place an order. The shop confirms every order on the phone.
+    </p>
+    <form action="/search" method="get" class="mx-auto mt-5 flex max-w-xl gap-2" role="search">
+      <input
+        type="search"
+        name="q"
+        placeholder="Search products… e.g. speaker, charger"
+        aria-label="Search products"
+        class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+      />
+      <button
+        type="submit"
+        class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+      >
+        Search
+      </button>
+    </form>
+    <p class="mt-3 text-xs text-slate-500">
+      Wholesale prices for retailers · No online payment · No shipping — orders are confirmed on the phone
+    </p>
+  </section>
+
+  <!-- Categories -->
+  <section class="mt-10">
+    <h2 class="reveal text-xl font-bold text-ink-black">Shop by category</h2>
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      {
+        categories.map((c) => (
+          <a
+            href={`/category/${c.id}/`}
+            class="reveal group overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md"
+          >
+            <span class="block aspect-square overflow-hidden bg-slate-100">
+              {c.data.cover ? (
+                <Image
+                  src={c.data.cover}
+                  alt={c.data.name}
+                  width={500}
+                  height={500}
+                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <span class="flex h-full w-full items-center justify-center text-2xl font-bold text-slate-300">
+                  SS
+                </span>
+              )}
+            </span>
+            <span class="block p-3">
+              <span class="block font-bold text-ink-black group-hover:text-brand">
+                {c.data.name}
+              </span>
+              <span class="mt-0.5 block text-sm text-slate-500">
+                {countFor(c.id)} item{countFor(c.id) === 1 ? '' : 's'}
+              </span>
+            </span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Featured products -->
+  {
+    featured.length > 0 && (
+      <section class="mt-10">
+        <h2 class="reveal text-xl font-bold text-ink-black">Featured products</h2>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {featured.map((p) => (
+            <ProductCard product={p} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- How ordering works -->
+  <section class="mt-12 rounded-xl border border-line bg-white p-6">
+    <h2 class="reveal text-xl font-bold text-ink-black">How ordering works</h2>
+    <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
+      <li class="reveal">
+        <p class="text-2xl font-bold text-brand">1</p>
+        <p class="mt-1 font-semibold text-ink-black">Browse &amp; add to cart</p>
+        <p class="text-ink">Pick products from the catalogue and add them to your cart — your WhatsApp number links the cart to you.</p>
+      </li>
+      <li class="reveal">
+        <p class="text-2xl font-bold text-brand">2</p>
+        <p class="mt-1 font-semibold text-ink-black">Place your order</p>
+        <p class="text-ink">Enter your name and WhatsApp number. The order goes to the shop on WhatsApp — and is saved for the shop's records.</p>
+      </li>
+      <li class="reveal">
+        <p class="text-2xl font-bold text-brand">3</p>
+        <p class="mt-1 font-semibold text-ink-black">Shop confirms on the phone</p>
+        <p class="text-ink">The owner calls you, verifies what you want, and confirms the order manually. Payment is fully manual.</p>
+      </li>
+    </ol>
+  </section>
+</BaseLayout>
