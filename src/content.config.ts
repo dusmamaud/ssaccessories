@@ -51,6 +51,16 @@ const products = defineCollection({
     }),
 });
 
+const pages = defineCollection({
+  loader: glob({ pattern: '**/*.mdoc', base: './src/content/pages' }),
+  schema: z.object({
+    title: z.string(),
+    // See "Slug" note above: Keystatic stores the slug in the filename,
+    // not in frontmatter. Derive it from the entry id in templates.
+    slug: z.string().optional(),
+  }),
+});
+
 const siteSettings = defineCollection({
   loader: glob({ pattern: 'site-settings.yaml', base: './src/content' }),
   schema: z.object({
@@ -64,4 +74,4 @@ const siteSettings = defineCollection({
   }),
 });
 
-export const collections = { categories, products, siteSettings };
+export const collections = { categories, products, pages, siteSettings };
