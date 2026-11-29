@@ -30,7 +30,7 @@ const { Content } = await render(page);
     <span class="text-ink-black">{page.data.title}</span>
   </nav>
 
-  <article class="page-body mx-auto mt-6 max-w-3xl rounded-2xl border border-line bg-white p-6 sm:p-8">
+  <article class="page-body mx-auto mt-6 max-w-3xl pb-12">
     <h1 class="text-2xl font-bold text-ink-black sm:text-3xl">{page.data.title}</h1>
     <div class="mt-4">
       <Content />
@@ -68,7 +68,7 @@ const { Content } = await render(page);
   }
   .page-body :global(a) {
     font-weight: 600;
-    color: var(--color-brand, #059669);
+    color: var(--color-brand-ink, #92400e);
     text-decoration: underline;
   }
   .page-body :global(strong) {
