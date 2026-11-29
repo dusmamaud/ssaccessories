@@ -1,3 +1,4 @@
 name: Speakers
 description: Portable Bluetooth speakers for every budget.
 cover: '@assets/images/categories/speakers.jpg'
+bannerImage: '@assets/images/categories/banner-speakers.jpg'

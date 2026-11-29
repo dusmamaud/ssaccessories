@@ -24,3 +24,6 @@ footerVisitText: >-
   shop or order on WhatsApp — every order is confirmed on the phone.
 footerCredit: 'Powered by Kumbuild'
 websiteUrl: 'https://ssaccessories.in'
+announcementText: 'Wholesale only — for retailers. Browse the catalogue and order on WhatsApp.'
+announcementLink: '/search'
+announcementEnabled: true
