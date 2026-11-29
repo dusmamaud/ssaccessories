@@ -1,0 +1,78 @@
+---
+// SS Accessories — informational pages (About, Privacy Policy, Terms,
+// Disclaimer, Cookie Policy). Content comes from the Keystatic `pages`
+// collection (src/content/pages/*.mdoc) — the URL is the file name, e.g.
+// terms.mdoc → /terms. The owner edits the text in Keystatic; no page
+// text is hardcoded here.
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  return pages.map((page) => ({
+    params: { slug: page.id },
+    props: { page },
+  }));
+}
+
+export interface Props {
+  page: CollectionEntry<'pages'>;
+}
+
+const { page } = Astro.props;
+const { Content } = await render(page);
+---
+
+<BaseLayout title={`${page.data.title} — SS Accessories`}>
+  <nav aria-label="Breadcrumb" class="pt-4 text-sm text-slate-500">
+    <a href="/" class="hover:text-brand">Home</a>
+    <span aria-hidden="true"> / </span>
+    <span class="text-ink-black">{page.data.title}</span>
+  </nav>
+
+  <article class="page-body mx-auto mt-6 max-w-3xl rounded-2xl border border-line bg-white p-6 sm:p-8">
+    <h1 class="text-2xl font-bold text-ink-black sm:text-3xl">{page.data.title}</h1>
+    <div class="mt-4">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .page-body :global(h2) {
+    margin-top: 1.75rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-ink-black, #0f172a);
+  }
+  .page-body :global(p) {
+    margin-top: 0.75rem;
+    line-height: 1.75;
+    color: var(--color-ink, #334155);
+  }
+  .page-body :global(ul),
+  .page-body :global(ol) {
+    margin-top: 0.75rem;
+    padding-left: 1.25rem;
+    line-height: 1.75;
+    color: var(--color-ink, #334155);
+  }
+  .page-body :global(ul) {
+    list-style-type: disc;
+  }
+  .page-body :global(ol) {
+    list-style-type: decimal;
+  }
+  .page-body :global(li) {
+    margin-top: 0.25rem;
+  }
+  .page-body :global(a) {
+    font-weight: 600;
+    color: var(--color-brand, #059669);
+    text-decoration: underline;
+  }
+  .page-body :global(strong) {
+    font-weight: 700;
+    color: var(--color-ink-black, #0f172a);
+  }
+</style>

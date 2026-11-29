@@ -136,6 +136,29 @@ export default config({
         }),
       },
     }),
+
+    // Static informational pages (About, Privacy Policy, Terms, Disclaimer,
+    // Cookie Policy). Rendered by src/pages/[slug].astro — the URL is the
+    // file name (e.g. src/content/pages/terms.mdoc → /terms). The owner
+    // edits the text in Keystatic; no page text is hardcoded in components.
+    pages: collection({
+      label: 'Pages',
+      slugField: 'title',
+      path: 'src/content/pages/*',
+      format: { contentField: 'body' },
+      entryLayout: 'content',
+      columns: ['title'],
+      schema: {
+        title: fields.slug({
+          name: { label: 'Page title' },
+        }),
+        body: fields.markdoc({
+          label: 'Page content',
+          description:
+            'The page text. The file name decides the URL — e.g. "terms" for /terms. Keep it in plain Indian English.',
+        }),
+      },
+    }),
   },
 
   singletons: {
