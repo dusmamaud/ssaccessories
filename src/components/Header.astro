@@ -39,6 +39,9 @@ const phoneDisplay = formatPhoneDisplay(settings.phone);
 const currentPath = Astro.url.pathname;
 const isCurrent = (href: string) =>
   href === '/' ? currentPath === '/' : currentPath.startsWith(href);
+// Website address as PLAIN TEXT (never a link): the domain does not point
+// at this site yet, so linking it would open a parking page.
+const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <header id="site-header" class="sticky top-0 z-40 border-b border-white/10 bg-black">
@@ -67,9 +70,11 @@ const isCurrent = (href: string) =>
             </a>
           )
         }
-        <a href="https://ssaccessories.in" target="_blank" rel="noopener" class="hidden text-black hover:underline lg:inline">
-          ssaccessories.in
-        </a>
+        {
+          websiteLabel && (
+            <span class="hidden text-black lg:inline">{websiteLabel}</span>
+          )
+        }
       </span>
     </div>
   </div>

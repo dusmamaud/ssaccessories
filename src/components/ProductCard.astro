@@ -7,6 +7,7 @@
 import { Picture, getImage } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { formatINR } from '../lib/settings';
+import { effectivePrice } from '../lib/offers';
 
 export interface Props {
   product: CollectionEntry<'products'>;
@@ -14,7 +15,8 @@ export interface Props {
 
 const { product } = Astro.props;
 const p = product.data;
-const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
+const eff = effectivePrice(p, p.price);
+const priceLabel = eff.price != null ? formatINR(eff.price) : 'Price on request';
 // Small 200px thumb URLs for the cart (ADD TO CART stores these in
 // localStorage; the cart renders them as a <picture> too).
 const thumb = p.photo
@@ -28,8 +30,10 @@ const thumb = p.photo
 
 <article
   class="reveal flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md"
-  data-price={p.price ?? ''}
+  data-price={eff.price ?? ''}
   data-name={p.name.toLowerCase()}
+  data-brand={p.brand ?? ''}
+  data-instock={p.inStock ? '1' : '0'}
 >
   <a href={`/product/${product.id}/`} class="relative block aspect-square overflow-hidden bg-slate-100">
     {
@@ -60,6 +64,17 @@ const thumb = p.photo
     </a>
     <p class="mt-1.5 text-base font-bold text-ink-black">
       {priceLabel}
+      {
+        eff.wasPrice != null && (
+          <>
+            {' '}
+            <span class="text-sm font-medium text-slate-400 line-through">
+              {formatINR(eff.wasPrice)}
+            </span>{' '}
+            <span class="text-xs font-bold text-brand-ink">Offer</span>
+          </>
+        )
+      }
     </p>
     {
       p.moq != null && (

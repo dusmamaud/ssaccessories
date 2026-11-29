@@ -9,6 +9,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { WhatsappLogo } from '@phosphor-icons/react';
 import { formatINR, formatPhoneDisplay, getSettings, ownerWhatsApp, phoneTelLink } from '../../lib/settings';
+import { effectivePrice, formatDateShort } from '../../lib/offers';
 
 export async function getStaticPaths() {
   const products = await getCollection('products');
@@ -66,9 +67,16 @@ const specs = (p.specs ?? '')
   .filter(Boolean);
 const settings = await getSettings();
 const ownerWa = ownerWhatsApp(settings);
+const eff = effectivePrice(p, p.price);
+const slabs = [...(p.priceSlabs ?? [])].sort((a, b) => a.minQty - b.minQty);
 const waEnquiry = ownerWa
   ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(
-      `Hi SS Accessories, I want to ask about ${p.name} (${p.price != null ? formatINR(p.price) : 'price on request'}).`,
+      `Hi SS Accessories, I want to ask about ${p.name} (${eff.price != null ? formatINR(eff.price) : 'price on request'}).`,
+    )}`
+  : '';
+const waQuote = ownerWa
+  ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(
+      `Hi SS Accessories, I want a bulk quote for ${p.name}.`,
     )}`
   : '';
 ---
@@ -155,17 +163,26 @@ const waEnquiry = ownerWa
         {p.name}
       </h1>
       <p class="mt-3 text-3xl font-bold text-ink-black">
-        {p.price != null ? formatINR(p.price) : 'Price on request'}
+        {eff.price != null ? formatINR(eff.price) : 'Price on request'}
       </p>
       {
-        p.price != null && p.mrp != null && p.mrp > p.price && (
+        eff.wasPrice != null && (
+          <p class="mt-1 text-sm text-ink">
+            <span class="text-slate-400 line-through">{formatINR(eff.wasPrice)}</span>{' '}
+            <span class="font-bold text-brand-ink">Offer price</span>
+            {eff.offerEndsOn && ` — valid till ${formatDateShort(eff.offerEndsOn)}`}
+          </p>
+        )
+      }
+      {
+        eff.price != null && p.mrp != null && p.mrp > eff.price && (
           <p class="mt-1 text-xs text-slate-400">
             MRP <span class="line-through">{formatINR(p.mrp)}</span>
           </p>
         )
       }
       {
-        p.price == null && (
+        eff.price == null && (
           <p class="mt-1 text-sm text-slate-500">
             No price on the box yet — the shop confirms the wholesale price on
             the phone.
@@ -177,6 +194,29 @@ const waEnquiry = ownerWa
           <p class="mt-2 inline-block rounded-lg bg-brand-light px-3 py-1 text-sm font-semibold text-brand-ink">
             MOQ: {p.moq}
           </p>
+        )
+      }
+      {
+        slabs.length > 0 && (
+          <div class="mt-5">
+            <p class="font-bold text-ink-black">Bulk pricing</p>
+            <table class="mt-2 w-full max-w-sm border-collapse text-sm">
+              <thead>
+                <tr class="border-b border-line text-left text-slate-500">
+                  <th class="py-1.5 pr-2 font-medium">Quantity</th>
+                  <th class="py-1.5 font-medium">Price per piece</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slabs.map((s) => (
+                  <tr class="border-b border-line last:border-0">
+                    <td class="py-1.5 pr-2 text-ink">{s.minQty}+ pieces</td>
+                    <td class="py-1.5 font-bold text-ink-black">{formatINR(s.price)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )
       }
       {
@@ -248,6 +288,19 @@ const waEnquiry = ownerWa
           >
             <WhatsappLogo size={20} weight="fill" />
             Ask on WhatsApp
+          </a>
+        )
+      }
+      {
+        waQuote && (
+          <a
+            href={waQuote}
+            target="_blank"
+            rel="noopener"
+            class="mt-3 flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-black transition hover:bg-brand-dark"
+          >
+            <WhatsappLogo size={20} weight="fill" />
+            Request a Quote
           </a>
         )
       }

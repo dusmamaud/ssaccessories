@@ -7,6 +7,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { WhatsappLogo, X } from '@phosphor-icons/react';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
+import { isAnnouncementLive, isoDate } from '../lib/offers';
 // Preload the only font file the browser needs: the latin variable Inter
 // (48 KB). Vite resolves this to the same hashed URL the Fontsource CSS
 // uses, so the preload is not a second download.
@@ -25,6 +26,13 @@ const ownerWa = ownerWhatsApp(settings);
 const metaDescription =
   description ?? `${settings.shopName} — ${settings.tagline ?? 'Wholesale mobile & electrical accessories'}. Browse the catalogue, add to cart and order on WhatsApp.`;
 const ogImage = new URL(image ?? '/og-image.png', Astro.site).href;
+// Announcement bar: shown above the header on every page, only while
+// enabled, with text, and before its end date (build-time check here;
+// a client-side check below hides it once the date passes, and the
+// dismiss button remembers the exact text so a NEW announcement shows).
+const showAnnouncement =
+  !!settings.announcementText &&
+  isAnnouncementLive(settings.announcementEnabled, settings.announcementEndsOn);
 ---
 
 <!doctype html>
@@ -55,6 +63,34 @@ const ogImage = new URL(image ?? '/og-image.png', Astro.site).href;
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
+    {
+      showAnnouncement && (
+        <div
+          id="announcement-bar"
+          data-announcement-text={settings.announcementText}
+          data-ends-on={isoDate(settings.announcementEndsOn)}
+          class="bg-brand text-black"
+        >
+          <div class="relative mx-auto flex w-full max-w-6xl items-center justify-center px-10 py-2 text-center text-sm font-semibold sm:px-6">
+            {settings.announcementLink ? (
+              <a href={settings.announcementLink} class="hover:underline">
+                {settings.announcementText}
+              </a>
+            ) : (
+              <span>{settings.announcementText}</span>
+            )}
+            <button
+              type="button"
+              id="announcement-close"
+              aria-label="Dismiss announcement"
+              class="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 transition hover:bg-black/10"
+            >
+              <X size={16} weight="bold" />
+            </button>
+          </div>
+        </div>
+      )
+    }
     <Header settings={settings} />
     <main class="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-6">
       <slot />
@@ -136,6 +172,23 @@ const ogImage = new URL(image ?? '/og-image.png', Astro.site).href;
         setBuyerPhone,
         type CartItem,
       } from '../lib/cart';
+
+      // ── Announcement bar: hide when expired, remember dismissals ────
+      const bar = document.getElementById('announcement-bar');
+      if (bar) {
+        const endsOn = bar.dataset.endsOn ?? '';
+        const text = bar.dataset.announcementText ?? '';
+        const today = new Date().toISOString().slice(0, 10);
+        const dismissed = window.localStorage.getItem('ss-announcement-dismissed');
+        if ((endsOn && endsOn < today) || dismissed === text) {
+          bar.remove();
+        } else {
+          document.getElementById('announcement-close')?.addEventListener('click', () => {
+            window.localStorage.setItem('ss-announcement-dismissed', text);
+            bar.remove();
+          });
+        }
+      }
 
       // ── Cart badge ──────────────────────────────────────────────────────
       const badges = Array.from(document.querySelectorAll('[data-cart-count]'));

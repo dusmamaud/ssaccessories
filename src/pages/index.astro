@@ -1,6 +1,9 @@
 ---
-// SS Accessories — homepage: hero, search, category tiles, featured
-// products, why SS Accessories, how ordering works, WhatsApp CTA.
+// SS Accessories — homepage: hero banner, search, category tiles, featured /
+// new arrivals / best sellers, offers, why SS Accessories, how ordering
+// works, testimonials, WhatsApp CTA. All copy comes from the Keystatic
+// "Homepage" singleton (src/content/homepage.yaml) with the previous
+// hardcoded text as fallback — an empty field never renders a blank section.
 // Images: <Picture> AVIF → WebP → JPG fallback (Astro generates all three
 // at build time from the one JPG the owner uploads in Keystatic).
 import { Picture } from 'astro:assets';
@@ -14,50 +17,181 @@ import {
   Phone,
   WhatsappLogo,
 } from '@phosphor-icons/react';
-import { formatPhoneDisplay, getSettings, ownerWhatsApp, phoneTelLink } from '../lib/settings';
+import {
+  formatPhoneDisplay,
+  getHomepage,
+  getSettings,
+  ownerWhatsApp,
+  phoneTelLink,
+} from '../lib/settings';
+import { isOfferLive } from '../lib/offers';
 
 const settings = await getSettings();
+const home = await getHomepage();
 const ownerWa = ownerWhatsApp(settings);
 const categories = await getCollection('categories');
 const products = await getCollection('products');
+const offers = await getCollection('offers');
+const testimonials = await getCollection('testimonials');
 const published = products.filter((p) => p.data.inStock);
 const featured = published.filter((p) => p.data.featured);
+const newArrivals = published.filter((p) => p.data.newArrival);
+const bestSellers = published.filter((p) => p.data.bestSeller);
+const liveOffers = offers.filter((o) => isOfferLive(o.data));
 
 const countFor = (slug: string) => published.filter((p) => p.data.category === slug).length;
 
 const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a wholesale order.');
+
+// ── Homepage copy (Keystatic, with the old hardcoded text as fallback) ──
+const heroTitle = home.heroTitle ?? 'Mobile & Electrical Accessories at Wholesale Prices';
+const heroSubtitle =
+  home.heroSubtitle ??
+  'For retailers — browse the catalogue, fill your cart, and order on WhatsApp. Every order is confirmed on the phone.';
+const heroButtonText = home.heroButtonText ?? 'Browse all products';
+const heroButtonLink = home.heroButtonLink ?? '/search';
+const whyTitle = home.whyTitle ?? 'Why SS Accessories';
+const howTitle = home.howTitle ?? 'How ordering works';
+const ctaHeading = home.ctaHeading ?? 'Placing a bulk order? Send it on WhatsApp.';
+const ctaText =
+  home.ctaText ??
+  'Pick products from the catalogue, fill your cart, and send your order straight to the shop on WhatsApp.';
+
+const DEFAULT_WHY_CARDS: { icon: string; title: string; text: string }[] = [
+  {
+    icon: 'inr',
+    title: 'Wholesale retailer pricing',
+    text: 'Prices on this catalogue are retailer (wholesale) prices, not retail prices.',
+  },
+  {
+    icon: 'whatsapp',
+    title: 'Order on WhatsApp',
+    text: 'Add to cart and send your order on WhatsApp — no account needed.',
+  },
+  {
+    icon: 'phone',
+    title: 'Confirmed on the phone',
+    text: 'The shop calls you, verifies what you want, and confirms the order manually.',
+  },
+  {
+    icon: 'pin',
+    title: 'Visit the shop',
+    text: settings.address ?? 'Gerukabari, Bijni, Bongaigaon, Assam 783390',
+  },
+];
+const DEFAULT_HOW_STEPS: { title: string; text: string }[] = [
+  {
+    title: 'Browse & add to cart',
+    text: 'Pick products from the catalogue and add them to your cart — your WhatsApp number links the cart to you.',
+  },
+  {
+    title: 'Place your order',
+    text: "Enter your name and WhatsApp number. The order goes to the shop on WhatsApp — and is saved for the shop's records.",
+  },
+  {
+    title: 'Shop confirms on the phone',
+    text: 'The owner calls you, verifies what you want, and confirms the order manually. Payment is fully manual.',
+  },
+];
+const whyCards = home.whyCards?.length ? home.whyCards : DEFAULT_WHY_CARDS;
+const howSteps = home.howSteps?.length ? home.howSteps : DEFAULT_HOW_STEPS;
+const WHY_ICONS: Record<string, typeof CurrencyInr> = {
+  inr: CurrencyInr,
+  whatsapp: WhatsappLogo,
+  phone: Phone,
+  pin: MapPin,
+};
 ---
 
 <BaseLayout title={`${settings.shopName} — Wholesale Mobile & Electrical Accessories`}>
-  <!-- Hero — plain and clean: headline, one line, search.
-       No gradients, no collage, no pills, no category links — a wholesale shop, not a poster. -->
-  <section class="mt-6 sm:mt-8">
-    <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-ink">
-      Wholesale · {settings.address ?? 'Bijni, Assam'}
-    </p>
-    <h1 class="mt-2 max-w-2xl text-3xl font-extrabold leading-tight text-ink-black sm:text-4xl">
-      Mobile &amp; Electrical Accessories at Wholesale Prices
-    </h1>
-    <p class="mt-2 max-w-xl text-base leading-relaxed text-ink">
-      For retailers — browse the catalogue, fill your cart, and order on
-      WhatsApp. Every order is confirmed on the phone.
-    </p>
-    <form action="/search" method="get" class="mt-5 flex max-w-xl gap-2" role="search">
-      <input
-        type="search"
-        name="q"
-        placeholder="Search products… e.g. speaker, charger, battery"
-        aria-label="Search products"
-        class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-3 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-      />
-      <button
-        type="submit"
-        class="shrink-0 rounded-lg bg-brand px-5 py-3 font-bold text-black transition hover:bg-brand-dark"
-      >
-        Search
-      </button>
-    </form>
-  </section>
+  <!-- Hero — clean, white background. With a banner image: text left,
+       real photo right. Without one: the plain text hero (never blank). -->
+  {
+    home.heroEnabled !== false && (
+      <section class="mt-6 sm:mt-8">
+        {home.heroImage ? (
+          <div class="grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+            <div>
+              <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-ink">
+                Wholesale · {settings.address ?? 'Bijni, Assam'}
+              </p>
+              <h1 class="mt-2 max-w-2xl text-3xl font-extrabold leading-tight text-ink-black sm:text-4xl">
+                {heroTitle}
+              </h1>
+              <p class="mt-2 max-w-xl text-base leading-relaxed text-ink">{heroSubtitle}</p>
+              <form action="/search" method="get" class="mt-5 flex max-w-xl gap-2" role="search">
+                <input
+                  type="search"
+                  name="q"
+                  placeholder="Search products… e.g. speaker, charger, battery"
+                  aria-label="Search products"
+                  class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-3 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                />
+                <button
+                  type="submit"
+                  class="shrink-0 rounded-lg bg-brand px-5 py-3 font-bold text-black transition hover:bg-brand-dark"
+                >
+                  Search
+                </button>
+              </form>
+              <a
+                href={heroButtonLink}
+                class="mt-4 inline-flex items-center gap-1.5 rounded-lg border-2 border-ink-black px-5 py-2.5 font-semibold text-ink-black transition hover:bg-ink-black hover:text-white"
+              >
+                {heroButtonText} <ArrowRight size={16} weight="bold" />
+              </a>
+            </div>
+            <div class="overflow-hidden rounded-2xl border border-line bg-white">
+              <Picture
+                src={home.heroImage}
+                alt={`${settings.shopName} — wholesale products`}
+                width={1000}
+                height={750}
+                formats={['avif', 'webp']}
+                fallbackFormat="jpg"
+                widths={[600, 1000]}
+                sizes="(max-width: 768px) 100vw, 50vw"
+                loading="eager"
+                fetchpriority="high"
+                class="aspect-[4/3] w-full object-cover"
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-ink">
+              Wholesale · {settings.address ?? 'Bijni, Assam'}
+            </p>
+            <h1 class="mt-2 max-w-2xl text-3xl font-extrabold leading-tight text-ink-black sm:text-4xl">
+              {heroTitle}
+            </h1>
+            <p class="mt-2 max-w-xl text-base leading-relaxed text-ink">{heroSubtitle}</p>
+            <form action="/search" method="get" class="mt-5 flex max-w-xl gap-2" role="search">
+              <input
+                type="search"
+                name="q"
+                placeholder="Search products… e.g. speaker, charger, battery"
+                aria-label="Search products"
+                class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-3 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+              />
+              <button
+                type="submit"
+                class="shrink-0 rounded-lg bg-brand px-5 py-3 font-bold text-black transition hover:bg-brand-dark"
+              >
+                Search
+              </button>
+            </form>
+            <a
+              href={heroButtonLink}
+              class="mt-4 inline-flex items-center gap-1.5 rounded-lg border-2 border-ink-black px-5 py-2.5 font-semibold text-ink-black transition hover:bg-ink-black hover:text-white"
+            >
+              {heroButtonText} <ArrowRight size={16} weight="bold" />
+            </a>
+          </>
+        )}
+      </section>
+    )
+  }
 
   <!-- Categories -->
   <section id="categories" class="mt-10 scroll-mt-32">
@@ -112,7 +246,7 @@ const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a who
 
   <!-- Featured products -->
   {
-    featured.length > 0 && (
+    home.showFeatured !== false && featured.length > 0 && (
       <section class="mt-10">
         <div class="flex items-end justify-between gap-4">
           <h2 class="reveal text-xl font-bold text-ink-black">Featured products</h2>
@@ -132,67 +266,161 @@ const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a who
     )
   }
 
-  <!-- Why SS Accessories -->
-  <section class="mt-12">
-    <h2 class="reveal text-xl font-bold text-ink-black">Why SS Accessories</h2>
-    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div class="reveal rounded-xl border border-line bg-white p-5">
-        <p class="text-brand-ink"><CurrencyInr size={28} weight="bold" /></p>
-        <p class="mt-2 font-bold text-ink-black">Wholesale retailer pricing</p>
-        <p class="mt-1 text-sm leading-relaxed text-ink">Prices on this catalogue are retailer (wholesale) prices, not retail prices.</p>
-      </div>
-      <div class="reveal rounded-xl border border-line bg-white p-5">
-        <p class="text-brand-ink"><WhatsappLogo size={28} weight="fill" /></p>
-        <p class="mt-2 font-bold text-ink-black">Order on WhatsApp</p>
-        <p class="mt-1 text-sm leading-relaxed text-ink">Add to cart and send your order on WhatsApp — no account needed.</p>
-      </div>
-      <div class="reveal rounded-xl border border-line bg-white p-5">
-        <p class="text-brand-ink"><Phone size={28} weight="bold" /></p>
-        <p class="mt-2 font-bold text-ink-black">Confirmed on the phone</p>
-        <p class="mt-1 text-sm leading-relaxed text-ink">The shop calls you, verifies what you want, and confirms the order manually.</p>
-      </div>
-      <div class="reveal rounded-xl border border-line bg-white p-5">
-        <p class="text-brand-ink"><MapPin size={28} weight="bold" /></p>
-        <p class="mt-2 font-bold text-ink-black">Visit the shop</p>
-        <p class="mt-1 text-sm leading-relaxed text-ink">
-          {settings.address ?? 'Gerukabari, Bijni, Bongaigaon, Assam'}
+  <!-- New arrivals — only when at least one product is flagged -->
+  {
+    home.showNewArrivals !== false && newArrivals.length > 0 && (
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="reveal text-xl font-bold text-ink-black">New arrivals</h2>
+          <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+            View all <ArrowRight size={14} weight="bold" />
+          </a>
+        </div>
+        <p class="reveal mt-1 text-sm text-slate-500">Fresh stock, just arrived.</p>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {newArrivals.map((p) => (
+            <ProductCard product={p} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Best sellers — only when at least one product is flagged -->
+  {
+    home.showBestSellers !== false && bestSellers.length > 0 && (
+      <section class="mt-10">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="reveal text-xl font-bold text-ink-black">Best sellers</h2>
+          <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+            View all <ArrowRight size={14} weight="bold" />
+          </a>
+        </div>
+        <p class="reveal mt-1 text-sm text-slate-500">
+          The products retailers order most.
         </p>
-      </div>
-    </div>
-  </section>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {bestSellers.map((p) => (
+            <ProductCard product={p} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Offers — only live offers (active + inside start/end dates) -->
+  {
+    liveOffers.length > 0 && (
+      <section class="mt-10">
+        <h2 class="reveal text-xl font-bold text-ink-black">Offers</h2>
+        <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {liveOffers.map((o) => (
+            <article class="reveal overflow-hidden rounded-xl border border-line bg-white">
+              {o.data.image && (
+                <Picture
+                  src={o.data.image}
+                  alt={o.data.title}
+                  width={800}
+                  height={450}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="jpg"
+                  widths={[400, 800]}
+                  sizes="(max-width: 640px) 100vw, 50vw"
+                  class="aspect-video w-full object-cover"
+                />
+              )}
+              <div class="p-5">
+                <h3 class="font-bold text-ink-black">{o.data.title}</h3>
+                {o.data.text && (
+                  <p class="mt-1 text-sm leading-relaxed text-ink">{o.data.text}</p>
+                )}
+                {o.data.link && (
+                  <a
+                    href={o.data.link}
+                    class="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-black transition hover:bg-brand-dark"
+                  >
+                    View offer <ArrowRight size={14} weight="bold" />
+                  </a>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <!-- Why SS Accessories -->
+  {
+    home.showWhy !== false && (
+      <section class="mt-12">
+        <h2 class="reveal text-xl font-bold text-ink-black">{whyTitle}</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {whyCards.map((card) => {
+            const Icon = WHY_ICONS[card.icon ?? 'inr'] ?? CurrencyInr;
+            return (
+              <div class="reveal rounded-xl border border-line bg-white p-5">
+                <p class="text-brand-ink">
+                  <Icon size={28} weight={card.icon === 'whatsapp' ? 'fill' : 'bold'} />
+                </p>
+                <p class="mt-2 font-bold text-ink-black">{card.title}</p>
+                <p class="mt-1 text-sm leading-relaxed text-ink">{card.text}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    )
+  }
 
   <!-- How ordering works -->
-  <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-white p-6">
-    <h2 class="reveal text-xl font-bold text-ink-black">How ordering works</h2>
-    <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
-      <li class="reveal rounded-xl bg-page p-4">
-        <p class="text-2xl font-bold text-brand-ink">1</p>
-        <p class="mt-1 font-semibold text-ink-black">Browse &amp; add to cart</p>
-        <p class="text-ink">Pick products from the catalogue and add them to your cart — your WhatsApp number links the cart to you.</p>
-      </li>
-      <li class="reveal rounded-xl bg-page p-4">
-        <p class="text-2xl font-bold text-brand-ink">2</p>
-        <p class="mt-1 font-semibold text-ink-black">Place your order</p>
-        <p class="text-ink">Enter your name and WhatsApp number. The order goes to the shop on WhatsApp — and is saved for the shop's records.</p>
-      </li>
-      <li class="reveal rounded-xl bg-page p-4">
-        <p class="text-2xl font-bold text-brand-ink">3</p>
-        <p class="mt-1 font-semibold text-ink-black">Shop confirms on the phone</p>
-        <p class="text-ink">The owner calls you, verifies what you want, and confirms the order manually. Payment is fully manual.</p>
-      </li>
-    </ol>
-  </section>
+  {
+    home.showHow !== false && (
+      <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-white p-6">
+        <h2 class="reveal text-xl font-bold text-ink-black">{howTitle}</h2>
+        <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
+          {howSteps.map((step, i) => (
+            <li class="reveal rounded-xl bg-page p-4">
+              <p class="text-2xl font-bold text-brand-ink">{i + 1}</p>
+              <p class="mt-1 font-semibold text-ink-black">{step.title}</p>
+              <p class="text-ink">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )
+  }
+
+  <!-- Testimonials — real ones only; hidden while the list is empty -->
+  {
+    testimonials.length > 0 && (
+      <section class="mt-12">
+        <h2 class="reveal text-xl font-bold text-ink-black">What retailers say</h2>
+        <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {testimonials.map((t) => (
+            <figure class="reveal rounded-xl border border-line bg-white p-5">
+              <blockquote class="text-sm leading-relaxed text-ink">
+                “{t.data.text}”
+              </blockquote>
+              <figcaption class="mt-3 text-sm font-bold text-ink-black">
+                — {t.data.shopName}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+    )
+  }
 
   <!-- WhatsApp CTA banner -->
   {
-    ownerWa && (
+    home.showCta !== false && ownerWa && (
       <section class="reveal mt-12 rounded-2xl bg-ink-black px-6 py-8 text-white sm:px-8">
         <div class="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
           <div>
-            <h2 class="text-xl font-bold sm:text-2xl">Placing a bulk order? Send it on WhatsApp.</h2>
+            <h2 class="text-xl font-bold sm:text-2xl">{ctaHeading}</h2>
             <p class="mt-1 text-sm leading-relaxed text-slate-300">
-              Pick products from the catalogue, fill your cart, and send your
-              order straight to the shop on WhatsApp.
+              {ctaText}
               {settings.phone ? ` You can also call: ${formatPhoneDisplay(settings.phone)}.` : ''}
             </p>
           </div>

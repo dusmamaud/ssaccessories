@@ -67,6 +67,35 @@ export default config({
           directory: 'src/assets/images/categories',
           publicPath: '@assets/images/categories/',
         }),
+        bannerImage: fields.image({
+          label: 'Category banner image',
+          description:
+            'Optional. A different photo from the cover — shown large at the top of the category page (mobile too). Leave empty to use the cover image.',
+          directory: 'src/assets/images/categories',
+          publicPath: '@assets/images/categories/',
+        }),
+        bannerHeadline: fields.text({
+          label: 'Banner headline',
+          description:
+            'Optional. Shown instead of the category name in the banner. Leave empty to use the category name.',
+        }),
+        bannerText: fields.text({
+          label: 'Banner text',
+          description:
+            'Optional. One line under the headline in the banner. Leave empty to use the short description.',
+          multiline: true,
+        }),
+        seoTitle: fields.text({
+          label: 'SEO title',
+          description:
+            'Optional. Browser tab title for the category page. Leave empty for the default.',
+        }),
+        seoDescription: fields.text({
+          label: 'SEO description',
+          description:
+            'Optional. Search-result description for the category page. Leave empty for the default.',
+          multiline: true,
+        }),
       },
     }),
 
@@ -133,6 +162,112 @@ export default config({
           label: 'Featured on homepage',
           description: 'Show in the homepage Featured products section.',
           defaultValue: false,
+        }),
+        brand: fields.text({
+          label: 'Brand',
+          description:
+            'Optional. e.g. OnePlus, Apple, realme. Used for the brand filter on category and search pages.',
+        }),
+        newArrival: fields.checkbox({
+          label: 'New arrival',
+          description: 'Show in the homepage New arrivals section.',
+          defaultValue: false,
+        }),
+        bestSeller: fields.checkbox({
+          label: 'Best seller',
+          description: 'Show in the homepage Best sellers section.',
+          defaultValue: false,
+        }),
+        offerPrice: fields.number({
+          label: 'Offer price (₹)',
+          description:
+            'Optional. When set (and the offer end date below has not passed), the card and product page show this price with the wholesale price struck through. Leave empty when there is no offer — never invent one.',
+        }),
+        offerEndsOn: fields.date({
+          label: 'Offer ends on',
+          description:
+            'Optional. The offer price stops showing after this date. Leave empty for an open-ended offer.',
+        }),
+        priceSlabs: fields.array(
+          fields.object({
+            minQty: fields.integer({
+              label: 'Minimum quantity',
+              description: 'e.g. 10 — this price applies from 10 pieces up.',
+            }),
+            price: fields.number({
+              label: 'Price per piece (₹)',
+            }),
+          }),
+          {
+            label: 'Bulk price slabs',
+            description:
+              'Optional. Volume pricing, e.g. 10+ pieces at ₹X, 50+ at ₹Y. Shown as a table on the product page when filled.',
+          },
+        ),
+      },
+    }),
+
+    // Promotional offers / banners. Shown on the homepage ONLY while
+    // active AND inside the start/end dates. No seed offers — the owner
+    // adds a real offer here when there is one; an empty list shows nothing.
+    offers: collection({
+      label: 'Offers',
+      slugField: 'title',
+      path: 'src/content/offers/*',
+      format: { data: 'yaml' },
+      columns: ['title', 'active'],
+      schema: {
+        title: fields.slug({
+          name: { label: 'Offer title' },
+        }),
+        image: fields.image({
+          label: 'Offer image',
+          description:
+            'Shown with the offer on the homepage. Upload here — do not paste an external image URL.',
+          directory: 'src/assets/images/offers',
+          publicPath: '@assets/images/offers/',
+        }),
+        text: fields.text({
+          label: 'Offer text',
+          description: 'One or two lines about the offer.',
+          multiline: true,
+        }),
+        link: fields.text({
+          label: 'Link (optional)',
+          description: 'Where the offer button goes, e.g. /category/chargers/ — leave empty for no button.',
+        }),
+        startDate: fields.date({
+          label: 'Starts on',
+          description: 'Optional. The offer shows only from this date.',
+        }),
+        endDate: fields.date({
+          label: 'Ends on',
+          description: 'Optional. The offer hides itself after this date.',
+        }),
+        active: fields.checkbox({
+          label: 'Active',
+          description: 'Untick to hide the offer without deleting it.',
+          defaultValue: true,
+        }),
+      },
+    }),
+
+    // Retailer testimonials — real ones only, added by the owner.
+    // Empty list shows nothing on the site. Never invent testimonials.
+    testimonials: collection({
+      label: 'Testimonials',
+      slugField: 'shopName',
+      path: 'src/content/testimonials/*',
+      format: { data: 'yaml' },
+      columns: ['shopName'],
+      schema: {
+        shopName: fields.slug({
+          name: { label: 'Retailer / shop name' },
+        }),
+        text: fields.text({
+          label: 'What they said',
+          description: 'The retailer’s own words, in plain Indian English.',
+          multiline: true,
         }),
       },
     }),
@@ -236,8 +371,179 @@ export default config({
         }),
         websiteUrl: fields.text({
           label: 'Website address',
-          description: 'Shown as a link in the footer contact column.',
+          description:
+            'Shown as plain text in the header and footer (NOT a link) until the domain points at this site.',
           defaultValue: 'https://ssaccessories.in',
+        }),
+        announcementText: fields.text({
+          label: 'Announcement bar text',
+          description:
+            'Optional. One short line shown in a bar above the header on every page — e.g. "Wholesale only — for retailers". Leave empty for no bar.',
+        }),
+        announcementLink: fields.text({
+          label: 'Announcement bar link',
+          description:
+            'Optional. Where the announcement text links to, e.g. /search — leave empty for no link.',
+        }),
+        announcementEnabled: fields.checkbox({
+          label: 'Show announcement bar',
+          description: 'Tick to show the announcement bar (needs text above).',
+          defaultValue: false,
+        }),
+        announcementEndsOn: fields.date({
+          label: 'Announcement ends on',
+          description:
+            'Optional. The bar hides itself after this date. Leave empty to show it until you switch it off.',
+        }),
+        gstNumber: fields.text({
+          label: 'GST number (GSTIN)',
+          description:
+            'Optional. Shown in the footer contact list when filled. Leave empty until the owner provides it — never invent one.',
+        }),
+        shopPhotos: fields.array(
+          fields.image({
+            label: 'Shop photo',
+            description: 'Real photos of the shop — shown on the About page.',
+            directory: 'src/assets/images/shop',
+            publicPath: '@assets/images/shop/',
+          }),
+          {
+            label: 'Shop photos',
+            description:
+              'Optional. Real photos of the shop (not stock photos). Shown on the About page when filled.',
+          },
+        ),
+        instagramUrl: fields.text({
+          label: 'Instagram URL',
+          description: 'Optional. Shown as an icon in the footer when filled.',
+        }),
+        facebookUrl: fields.text({
+          label: 'Facebook URL',
+          description: 'Optional. Shown as an icon in the footer when filled.',
+        }),
+        youtubeUrl: fields.text({
+          label: 'YouTube URL',
+          description: 'Optional. Shown as an icon in the footer when filled.',
+        }),
+      },
+    }),
+
+    // Homepage content — everything the owner should be able to change
+    // without touching code: hero banner, section toggles, Why/How copy,
+    // WhatsApp CTA banner. Empty arrays fall back to the current copy.
+    homepage: singleton({
+      label: 'Homepage',
+      path: 'src/content/homepage',
+      schema: {
+        heroImage: fields.image({
+          label: 'Hero banner image',
+          description:
+            'Shown next to the headline on the homepage. A real photo of the shop or a product — never a stock or AI image. Leave empty for the text-only hero.',
+          directory: 'src/assets/images/homepage',
+          publicPath: '@assets/images/homepage/',
+        }),
+        heroTitle: fields.text({
+          label: 'Hero headline',
+          defaultValue: 'Mobile & Electrical Accessories at Wholesale Prices',
+        }),
+        heroSubtitle: fields.text({
+          label: 'Hero subtext',
+          description: 'One or two lines under the headline.',
+          multiline: true,
+          defaultValue:
+            'For retailers — browse the catalogue, fill your cart, and order on WhatsApp. Every order is confirmed on the phone.',
+        }),
+        heroButtonText: fields.text({
+          label: 'Hero button text',
+          defaultValue: 'Browse all products',
+        }),
+        heroButtonLink: fields.text({
+          label: 'Hero button link',
+          defaultValue: '/search',
+        }),
+        heroEnabled: fields.checkbox({
+          label: 'Show hero section',
+          description: 'Untick to hide the whole hero section.',
+          defaultValue: true,
+        }),
+        showFeatured: fields.checkbox({
+          label: 'Show Featured products',
+          defaultValue: true,
+        }),
+        showNewArrivals: fields.checkbox({
+          label: 'Show New arrivals',
+          defaultValue: true,
+        }),
+        showBestSellers: fields.checkbox({
+          label: 'Show Best sellers',
+          defaultValue: true,
+        }),
+        showWhy: fields.checkbox({
+          label: 'Show "Why SS Accessories"',
+          defaultValue: true,
+        }),
+        showHow: fields.checkbox({
+          label: 'Show "How ordering works"',
+          defaultValue: true,
+        }),
+        showCta: fields.checkbox({
+          label: 'Show WhatsApp CTA banner',
+          defaultValue: true,
+        }),
+        whyTitle: fields.text({
+          label: '"Why" section heading',
+          defaultValue: 'Why SS Accessories',
+        }),
+        whyCards: fields.array(
+          fields.object({
+            icon: fields.select({
+              label: 'Icon',
+              options: [
+                { label: 'Rupee (pricing)', value: 'inr' },
+                { label: 'WhatsApp', value: 'whatsapp' },
+                { label: 'Phone', value: 'phone' },
+                { label: 'Location pin', value: 'pin' },
+              ],
+              defaultValue: 'inr',
+            }),
+            title: fields.text({ label: 'Card title' }),
+            text: fields.text({
+              label: 'Card text',
+              multiline: true,
+            }),
+          }),
+          {
+            label: '"Why" cards',
+            description: 'Shown in the Why section. Leave empty to use the default four cards.',
+          },
+        ),
+        howTitle: fields.text({
+          label: '"How" section heading',
+          defaultValue: 'How ordering works',
+        }),
+        howSteps: fields.array(
+          fields.object({
+            title: fields.text({ label: 'Step title' }),
+            text: fields.text({
+              label: 'Step text',
+              multiline: true,
+            }),
+          }),
+          {
+            label: '"How" steps',
+            description: 'Shown in the How section. Leave empty to use the default three steps.',
+          },
+        ),
+        ctaHeading: fields.text({
+          label: 'WhatsApp CTA heading',
+          defaultValue: 'Placing a bulk order? Send it on WhatsApp.',
+        }),
+        ctaText: fields.text({
+          label: 'WhatsApp CTA text',
+          description: 'One or two lines under the heading.',
+          multiline: true,
+          defaultValue:
+            'Pick products from the catalogue, fill your cart, and send your order straight to the shop on WhatsApp.',
         }),
       },
     }),

@@ -13,10 +13,13 @@ import {
   ArrowRight,
   Check,
   EnvelopeSimple,
+  FacebookLogo,
+  InstagramLogo,
   MapPin,
   NavigationArrow,
   Phone,
   WhatsappLogo,
+  YoutubeLogo,
 } from '@phosphor-icons/react';
 import logoImg from '../assets/images/ss-logo.png';
 import type { Settings } from '../lib/settings';
@@ -51,10 +54,17 @@ const trustPointsShown = trustPoints.length > 0 ? trustPoints : DEFAULT_TRUST_PO
 const visitText =
   settings.footerVisitText ??
   'Wholesale mobile & electrical accessories, Gerukabari, Bijni. Visit the shop or order on WhatsApp — every order is confirmed on the phone.';
-const websiteUrl = settings.websiteUrl ?? 'https://ssaccessories.in';
+// Website address as PLAIN TEXT (never a link): the domain does not point
+// at this site yet, so linking it would open a parking page. Hidden when empty.
+const websiteUrl = settings.websiteUrl ?? '';
 const websiteLabel = websiteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const footerCredit = settings.footerCredit ?? 'Powered by Kumbuild';
 const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
+const socials = [
+  { label: 'Instagram', url: settings.instagramUrl, Icon: InstagramLogo },
+  { label: 'Facebook', url: settings.facebookUrl, Icon: FacebookLogo },
+  { label: 'YouTube', url: settings.youtubeUrl, Icon: YoutubeLogo },
+].filter((s) => !!s.url) as { label: string; url: string; Icon: typeof InstagramLogo }[];
 ---
 
 <footer class="bg-black text-slate-300">
@@ -97,6 +107,23 @@ const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
             <WhatsappLogo size={18} weight="fill" />
             Order on WhatsApp
           </a>
+        )
+      }
+      {
+        socials.length > 0 && (
+          <div class="mt-5 flex gap-2">
+            {socials.map(({ label, url, Icon }) => (
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener"
+                aria-label={`SS Accessories on ${label}`}
+                class="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-white hover:text-white"
+              >
+                <Icon size={20} weight="fill" />
+              </a>
+            ))}
+          </div>
         )
       }
     </div>
@@ -187,6 +214,11 @@ const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
             Cookie Policy
           </a>
         </li>
+        <li>
+          <a href="/return-policy/" class="text-slate-300 transition hover:text-white">
+            Return &amp; Replacement Policy
+          </a>
+        </li>
       </ul>
     </div>
 
@@ -233,6 +265,15 @@ const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
           )
         }
         {
+          settings.gstNumber && (
+            <li class="flex items-start gap-2">
+              <span>
+                GSTIN: <span class="font-semibold text-slate-200">{settings.gstNumber}</span>
+              </span>
+            </li>
+          )
+        }
+        {
           settings.email && (
             <li class="flex items-start gap-2">
               <EnvelopeSimple size={16} weight="bold" className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -242,11 +283,13 @@ const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
             </li>
           )
         }
-        <li>
-          <a href={websiteUrl} target="_blank" rel="noopener" class="text-slate-300 hover:text-white">
-            {websiteLabel}
-          </a>
-        </li>
+        {
+          websiteLabel && (
+            <li>
+              <span class="text-slate-300">{websiteLabel}</span>
+            </li>
+          )
+        }
       </ul>
     </div>
   </div>

@@ -3,8 +3,10 @@ import { getCollection } from 'astro:content';
 import type { CollectionEntry } from 'astro:content';
 
 export type Settings = CollectionEntry<'siteSettings'>['data'];
+export type Homepage = CollectionEntry<'homepage'>['data'];
 
 let cached: Settings | null = null;
+let cachedHomepage: Homepage | null = null;
 
 /** The single site-settings entry (src/content/site-settings.yaml). */
 export async function getSettings(): Promise<Settings> {
@@ -14,6 +16,24 @@ export async function getSettings(): Promise<Settings> {
     shopName: 'SS Accessories',
   };
   return cached;
+}
+
+/** The single homepage entry (src/content/homepage.yaml). */
+export async function getHomepage(): Promise<Homepage> {
+  if (cachedHomepage) return cachedHomepage;
+  const all = await getCollection('homepage');
+  cachedHomepage = all[0]?.data ?? {
+    heroEnabled: true,
+    showFeatured: true,
+    showNewArrivals: true,
+    showBestSellers: true,
+    showWhy: true,
+    showHow: true,
+    showCta: true,
+    whyCards: [],
+    howSteps: [],
+  };
+  return cachedHomepage;
 }
 
 /** Owner WhatsApp number in E.164 without '+', or '' when not set. */

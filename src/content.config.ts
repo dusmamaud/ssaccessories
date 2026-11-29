@@ -29,6 +29,11 @@ const categories = defineCollection({
       slug: z.string().optional(),
       description: z.string().optional(),
       cover: image().optional(),
+      bannerImage: image().optional(),
+      bannerHeadline: z.string().optional(),
+      bannerText: z.string().optional(),
+      seoTitle: z.string().optional(),
+      seoDescription: z.string().optional(),
     }),
 });
 
@@ -48,7 +53,40 @@ const products = defineCollection({
       gallery: z.array(image()).optional().default([]),
       inStock: z.boolean().default(true),
       featured: z.boolean().default(false),
+      brand: z.string().optional(),
+      newArrival: z.boolean().default(false),
+      bestSeller: z.boolean().default(false),
+      offerPrice: z.number().optional(),
+      offerEndsOn: z.coerce.date().optional(),
+      priceSlabs: z
+        .array(z.object({ minQty: z.number().int(), price: z.number() }))
+        .optional()
+        .default([]),
     }),
+});
+
+const offers = defineCollection({
+  loader: glob({ pattern: '**/*.yaml', base: './src/content/offers' }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      slug: z.string().optional(),
+      image: image().optional(),
+      text: z.string().optional(),
+      link: z.string().optional(),
+      startDate: z.coerce.date().optional(),
+      endDate: z.coerce.date().optional(),
+      active: z.boolean().default(true),
+    }),
+});
+
+const testimonials = defineCollection({
+  loader: glob({ pattern: '**/*.yaml', base: './src/content/testimonials' }),
+  schema: z.object({
+    shopName: z.string(),
+    slug: z.string().optional(),
+    text: z.string(),
+  }),
 });
 
 const pages = defineCollection({
@@ -63,21 +101,76 @@ const pages = defineCollection({
 
 const siteSettings = defineCollection({
   loader: glob({ pattern: 'site-settings.yaml', base: './src/content' }),
-  schema: z.object({
-    shopName: z.string().default('SS Accessories'),
-    tagline: z.string().optional(),
-    whatsappNumber: z.string().optional(),
-    phone: z.string().optional(),
-    phone2: z.string().optional(),
-    address: z.string().optional(),
-    email: z.string().optional(),
-    footerAbout: z.string().optional(),
-    mapsLink: z.string().optional(),
-    footerTrustPoints: z.string().optional(),
-    footerVisitText: z.string().optional(),
-    footerCredit: z.string().optional(),
-    websiteUrl: z.string().optional(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      shopName: z.string().default('SS Accessories'),
+      tagline: z.string().optional(),
+      whatsappNumber: z.string().optional(),
+      phone: z.string().optional(),
+      phone2: z.string().optional(),
+      address: z.string().optional(),
+      email: z.string().optional(),
+      footerAbout: z.string().optional(),
+      mapsLink: z.string().optional(),
+      footerTrustPoints: z.string().optional(),
+      footerVisitText: z.string().optional(),
+      footerCredit: z.string().optional(),
+      websiteUrl: z.string().optional(),
+      announcementText: z.string().optional(),
+      announcementLink: z.string().optional(),
+      announcementEnabled: z.boolean().default(false),
+      announcementEndsOn: z.coerce.date().optional(),
+      gstNumber: z.string().optional(),
+      shopPhotos: z.array(image()).optional().default([]),
+      instagramUrl: z.string().optional(),
+      facebookUrl: z.string().optional(),
+      youtubeUrl: z.string().optional(),
+    }),
 });
 
-export const collections = { categories, products, pages, siteSettings };
+const homepage = defineCollection({
+  loader: glob({ pattern: 'homepage.yaml', base: './src/content' }),
+  schema: ({ image }) =>
+    z.object({
+      heroImage: image().optional(),
+      heroTitle: z.string().optional(),
+      heroSubtitle: z.string().optional(),
+      heroButtonText: z.string().optional(),
+      heroButtonLink: z.string().optional(),
+      heroEnabled: z.boolean().default(true),
+      showFeatured: z.boolean().default(true),
+      showNewArrivals: z.boolean().default(true),
+      showBestSellers: z.boolean().default(true),
+      showWhy: z.boolean().default(true),
+      showHow: z.boolean().default(true),
+      showCta: z.boolean().default(true),
+      whyTitle: z.string().optional(),
+      whyCards: z
+        .array(
+          z.object({
+            icon: z.string().optional(),
+            title: z.string(),
+            text: z.string(),
+          }),
+        )
+        .optional()
+        .default([]),
+      howTitle: z.string().optional(),
+      howSteps: z
+        .array(z.object({ title: z.string(), text: z.string() }))
+        .optional()
+        .default([]),
+      ctaHeading: z.string().optional(),
+      ctaText: z.string().optional(),
+    }),
+});
+
+export const collections = {
+  categories,
+  products,
+  pages,
+  siteSettings,
+  offers,
+  testimonials,
+  homepage,
+};

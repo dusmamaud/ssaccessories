@@ -1,10 +1,14 @@
 ---
 // SS Accessories — category page: banner with cover, description, item
-// count, product grid with client-side sort, WhatsApp CTA.
+// count, product grid with client-side sort + filters, WhatsApp CTA.
+// Banner: bannerImage (own photo) else cover; bannerHeadline/bannerText
+// else name/description. The banner photo shows on mobile too (short
+// strip on top) — hiding it on phones was a bug.
 import { Picture } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
+import FilterPanel from '../../components/FilterPanel.astro';
 import { ArrowRight } from '@phosphor-icons/react';
 import { getSettings, ownerWhatsApp } from '../../lib/settings';
 
@@ -27,47 +31,78 @@ const allProducts = await getCollection('products');
 const products = allProducts.filter(
   (p) => p.data.category === category.id && p.data.inStock,
 );
+const bannerImage = category.data.bannerImage ?? category.data.cover;
+const bannerHeadline = category.data.bannerHeadline ?? category.data.name;
+const bannerText = category.data.bannerText ?? category.data.description;
+const seoTitle = category.data.seoTitle ?? `${category.data.name} — SS Accessories`;
+const seoDescription =
+  category.data.seoDescription ??
+  category.data.description ??
+  `${category.data.name} at wholesale prices for retailers — SS Accessories, Bijni, Assam.`;
+const quoteText = encodeURIComponent(
+  `Hi SS Accessories, I want a bulk quote for ${category.data.name} products.`,
+);
+const quoteLink = ownerWa ? `https://wa.me/${ownerWa}?text=${quoteText}` : '';
+// Filter facets for this category.
+const brands = [...new Set(products.map((p) => p.data.brand).filter(Boolean))].sort() as string[];
+const priced = products.map((p) => p.data.price).filter((x): x is number => x != null);
+const minPrice = priced.length ? Math.min(...priced) : 0;
+const maxPrice = priced.length ? Math.max(...priced) : 0;
 ---
 
-<BaseLayout title={`${category.data.name} — SS Accessories`} image={category.data.cover?.src}>
+<BaseLayout title={seoTitle} description={seoDescription} image={category.data.cover?.src}>
   <nav aria-label="Breadcrumb" class="reveal pt-4 text-sm text-slate-500">
     <a href="/" class="hover:text-brand-ink">Home</a>
     <span aria-hidden="true"> / </span>
     <span class="text-ink-black">{category.data.name}</span>
   </nav>
 
-  <!-- Banner -->
+  <!-- Banner — photo on top on mobile, text + photo side by side on desktop -->
   <section class="reveal mt-4 overflow-hidden rounded-2xl border border-line bg-white">
     <div class="grid grid-cols-1 sm:grid-cols-2">
-      <div class="p-6 sm:p-8">
+      <div class="order-2 p-6 sm:order-1 sm:p-8">
         <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-ink">Category</p>
         <h1 class="mt-2 text-2xl font-bold text-ink-black sm:text-3xl">
-          {category.data.name}
+          {bannerHeadline}
         </h1>
         {
-          category.data.description && (
-            <p class="mt-2 max-w-xl leading-relaxed text-ink">{category.data.description}</p>
+          bannerText && (
+            <p class="mt-2 max-w-xl leading-relaxed text-ink">{bannerText}</p>
           )
         }
         <p class="mt-3 inline-block rounded-full bg-brand-light px-3 py-1 text-sm font-semibold text-brand-ink">
           {products.length} item{products.length === 1 ? '' : 's'} · Wholesale prices
         </p>
-        {
-          ownerWa && (
-            <p class="mt-4 text-sm text-ink">
-              Bulk order?{' '}
-              <a href={`https://wa.me/${ownerWa}`} target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline">
-                Ask on WhatsApp <ArrowRight size={14} weight="bold" />
+        <p class="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink">
+          {
+            quoteLink && (
+              <a
+                href={quoteLink}
+                target="_blank"
+                rel="noopener"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 font-semibold text-black transition hover:bg-brand-dark"
+              >
+                Request a Quote <ArrowRight size={14} weight="bold" />
               </a>
-            </p>
-          )
-        }
+            )
+          }
+          {
+            ownerWa && (
+              <span>
+                Bulk order?{' '}
+                <a href={`https://wa.me/${ownerWa}`} target="_blank" rel="noopener" class="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline">
+                  Ask on WhatsApp <ArrowRight size={14} weight="bold" />
+                </a>
+              </span>
+            )
+          }
+        </p>
       </div>
-      <div class="hidden bg-slate-100 sm:block">
+      <div class="order-1 block h-44 bg-slate-100 sm:order-2 sm:h-auto">
         {
-          category.data.cover ? (
+          bannerImage ? (
             <Picture
-              src={category.data.cover}
+              src={bannerImage}
               alt={category.data.name}
               width={800}
               height={600}
@@ -87,9 +122,12 @@ const products = allProducts.filter(
     </div>
   </section>
 
+  <!-- Filters — only when there is more than one product to filter -->
+  {products.length > 1 && <FilterPanel brands={brands} minPrice={minPrice} maxPrice={maxPrice} />}
+
   <!-- Sort + grid -->
   <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
-    <p class="text-sm text-slate-500">
+    <p id="category-count" class="text-sm text-slate-500">
       {products.length} item{products.length === 1 ? '' : 's'} in this category
     </p>
     {
@@ -112,11 +150,16 @@ const products = allProducts.filter(
 
   {
     products.length > 0 ? (
-      <div id="category-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-        {products.map((p) => (
-          <ProductCard product={p} />
-        ))}
-      </div>
+      <>
+        <div id="category-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+          {products.map((p) => (
+            <ProductCard product={p} />
+          ))}
+        </div>
+        <p id="category-empty" class="mt-8 hidden rounded-xl border border-line bg-white p-6 text-center text-ink">
+          No products match these filters. Try clearing them.
+        </p>
+      </>
     ) : (
       <p class="mt-8 rounded-xl border border-line bg-white p-6 text-center text-ink">
         No products in this category yet — check back soon, or ask the shop on WhatsApp.
@@ -125,23 +168,77 @@ const products = allProducts.filter(
   }
 
   <script>
+    // Sort + filters (client-side, instant — the list is small).
+    // Cards carry data-price (effective price), data-name, data-brand and
+    // data-instock. A price filter hides "Price on request" cards — they
+    // have no price to compare.
     const select = document.getElementById('sort-select') as HTMLSelectElement | null;
     const grid = document.getElementById('category-grid');
-    if (select && grid) {
-      const original = Array.from(grid.children);
-      select.addEventListener('change', () => {
-        const items = Array.from(grid.children);
-        const price = (el: Element) => {
-          const v = (el as HTMLElement).dataset.price;
-          return v === '' || v == null ? Infinity : Number(v);
-        };
-        const name = (el: Element) => (el as HTMLElement).dataset.name ?? '';
-        if (select.value === 'price-asc') items.sort((a, b) => price(a) - price(b));
-        else if (select.value === 'price-desc') items.sort((a, b) => price(b) - price(a));
-        else if (select.value === 'name') items.sort((a, b) => name(a).localeCompare(name(b)));
-        else items.sort((a, b) => original.indexOf(a) - original.indexOf(b));
-        for (const item of items) grid.appendChild(item);
-      });
+    const countEl = document.getElementById('category-count');
+    const emptyEl = document.getElementById('category-empty');
+    const original = grid ? Array.from(grid.children) : [];
+    const total = original.length;
+
+    const brandBoxes = Array.from(
+      document.querySelectorAll<HTMLInputElement>('[data-filter-brand]'),
+    );
+    const minInput = document.getElementById('filter-min-price') as HTMLInputElement | null;
+    const maxInput = document.getElementById('filter-max-price') as HTMLInputElement | null;
+    const stockBox = document.getElementById('filter-in-stock') as HTMLInputElement | null;
+    const clearBtn = document.getElementById('filter-clear') as HTMLButtonElement | null;
+
+    function matches(el: Element): boolean {
+      const h = el as HTMLElement;
+      const brands = brandBoxes.filter((b) => b.checked).map((b) => b.dataset.filterBrand);
+      if (brands.length > 0 && !brands.includes(h.dataset.brand ?? '')) return false;
+      const min = minInput?.value ? Number(minInput.value) : null;
+      const max = maxInput?.value ? Number(maxInput.value) : null;
+      if (min != null || max != null) {
+        const price = h.dataset.price === '' || h.dataset.price == null ? null : Number(h.dataset.price);
+        if (price == null) return false;
+        if (min != null && price < min) return false;
+        if (max != null && price > max) return false;
+      }
+      if (stockBox?.checked && h.dataset.instock !== '1') return false;
+      return true;
     }
+
+    function applyAll() {
+      if (!grid) return;
+      const visible = original.filter(matches);
+      const price = (el: Element) => {
+        const v = (el as HTMLElement).dataset.price;
+        return v === '' || v == null ? Infinity : Number(v);
+      };
+      const name = (el: Element) => (el as HTMLElement).dataset.name ?? '';
+      const mode = select?.value ?? 'featured';
+      if (mode === 'price-asc') visible.sort((a, b) => price(a) - price(b));
+      else if (mode === 'price-desc') visible.sort((a, b) => price(b) - price(a));
+      else if (mode === 'name') visible.sort((a, b) => name(a).localeCompare(name(b)));
+      else visible.sort((a, b) => original.indexOf(a) - original.indexOf(b));
+      for (const item of visible) grid.appendChild(item);
+      for (const item of original) (item as HTMLElement).style.display = visible.includes(item) ? '' : 'none';
+      if (countEl) {
+        countEl.textContent =
+          visible.length === total
+            ? `${total} item${total === 1 ? '' : 's'} in this category`
+            : `${visible.length} of ${total} items match the filters`;
+      }
+      emptyEl?.classList.toggle('hidden', visible.length > 0);
+    }
+
+    select?.addEventListener('change', applyAll);
+    brandBoxes.forEach((b) => b.addEventListener('change', applyAll));
+    minInput?.addEventListener('input', applyAll);
+    maxInput?.addEventListener('input', applyAll);
+    stockBox?.addEventListener('change', applyAll);
+    clearBtn?.addEventListener('click', () => {
+      brandBoxes.forEach((b) => (b.checked = false));
+      if (minInput) minInput.value = '';
+      if (maxInput) maxInput.value = '';
+      if (stockBox) stockBox.checked = false;
+      if (select) select.value = 'featured';
+      applyAll();
+    });
   </script>
 </BaseLayout>

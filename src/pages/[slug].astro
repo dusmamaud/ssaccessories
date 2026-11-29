@@ -5,7 +5,9 @@
 // terms.mdoc → /terms. The owner edits the text in Keystatic; no page
 // text is hardcoded here.
 import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { Picture } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSettings } from '../lib/settings';
 
 export async function getStaticPaths() {
   const pages = await getCollection('pages');
@@ -21,6 +23,8 @@ export interface Props {
 
 const { page } = Astro.props;
 const { Content } = await render(page);
+const settings = await getSettings();
+const shopPhotos = page.id === 'about' ? (settings.shopPhotos ?? []) : [];
 ---
 
 <BaseLayout title={`${page.data.title} — SS Accessories`}>
@@ -35,6 +39,28 @@ const { Content } = await render(page);
     <div class="mt-4">
       <Content />
     </div>
+    {
+      shopPhotos.length > 0 && (
+        <div class="mt-8">
+          <h2>Our shop</h2>
+          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {shopPhotos.map((img) => (
+              <Picture
+                src={img}
+                alt="SS Accessories shop"
+                width={800}
+                height={600}
+                formats={['avif', 'webp']}
+                fallbackFormat="jpg"
+                widths={[400, 800]}
+                sizes="(max-width: 640px) 50vw, 33vw"
+                class="aspect-[4/3] w-full rounded-xl object-cover"
+              />
+            ))}
+          </div>
+        </div>
+      )
+    }
   </article>
 </BaseLayout>
 
