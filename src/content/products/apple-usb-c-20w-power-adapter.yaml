@@ -1,11 +1,8 @@
 name: Apple USB-C 20W Power Adapter
 category: chargers
 brand: Apple
-# MRP verified from Apple India (Nov 2026): ₹2,190.
-# Wholesale price below is a GUESS (market-checked Nov 2026) — owner to
-# confirm/fix in Keystatic.
-price: 1699
-mrp: 2190
+# Price from shop sheet SSA-029 (Selling Price, final). No MRP — sheet has none.
+price: 180
 description: >-
   Apple 20W USB-C Power Adapter (Model A2246). Fast charging for iPhone and
   iPad.

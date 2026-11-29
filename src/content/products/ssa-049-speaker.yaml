@@ -1,0 +1,6 @@
+name: Speaker
+category: speakers
+price: 250
+description: Speaker.
+photo: '@assets/images/products/ssa-049-speaker/photo-1.jpg'
+inStock: true

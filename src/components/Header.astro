@@ -95,8 +95,10 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       />
     </a>
 
-    <!-- Desktop category nav (logo links home, so no Home link here) -->
-    <nav aria-label="Categories" class="ml-2 hidden items-center gap-0.5 lg:flex">
+    <!-- Desktop category nav (logo links home, so no Home link here).
+         16 categories no longer fit one row: the strip scrolls horizontally
+         (scrollbar hidden, right edge fades) instead of widening the page. -->
+    <nav aria-label="Categories" class="ml-2 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {
         categories.map((c) => (
           <a href={`/category/${c.id}/`} class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white">
@@ -107,7 +109,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       <a href="/search" class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-brand hover:bg-white/10">All products</a>
     </nav>
 
-    <div class="flex-1"></div>
+    <div class="flex-1 lg:hidden"></div>
     {
       ownerWa && (
         <a
