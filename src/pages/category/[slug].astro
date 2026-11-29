@@ -1,8 +1,11 @@
 ---
-// SS Accessories — category page: product grid for one category.
+// SS Accessories — category page: banner with cover, description, item
+// count, product grid with client-side sort, WhatsApp CTA.
+import { Image } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
+import { getSettings, ownerWhatsApp } from '../../lib/settings';
 
 export async function getStaticPaths() {
   const categories = await getCollection('categories');
@@ -17,6 +20,8 @@ export interface Props {
 }
 
 const { category } = Astro.props;
+const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
 const allProducts = await getCollection('products');
 const products = allProducts.filter(
   (p) => p.data.category === category.id && p.data.inStock,
@@ -30,29 +35,106 @@ const products = allProducts.filter(
     <span class="text-ink-black">{category.data.name}</span>
   </nav>
 
-  <h1 class="reveal mt-2 text-2xl font-bold text-ink-black sm:text-3xl">
-    {category.data.name}
-  </h1>
-  {
-    category.data.description && (
-      <p class="reveal mt-1 max-w-2xl text-ink">{category.data.description}</p>
-    )
-  }
-  <p class="reveal mt-1 text-sm text-slate-500">
-    {products.length} item{products.length === 1 ? '' : 's'}
-  </p>
+  <!-- Banner -->
+  <section class="reveal mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+    <div class="grid grid-cols-1 sm:grid-cols-2">
+      <div class="p-6 sm:p-8">
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand">Category</p>
+        <h1 class="mt-2 text-2xl font-bold text-ink-black sm:text-3xl">
+          {category.data.name}
+        </h1>
+        {
+          category.data.description && (
+            <p class="mt-2 max-w-xl leading-relaxed text-ink">{category.data.description}</p>
+          )
+        }
+        <p class="mt-3 inline-block rounded-full bg-brand-light px-3 py-1 text-sm font-semibold text-brand-dark">
+          {products.length} item{products.length === 1 ? '' : 's'} · Wholesale prices
+        </p>
+        {
+          ownerWa && (
+            <p class="mt-4 text-sm text-ink">
+              Bulk order?{' '}
+              <a href={`https://wa.me/${ownerWa}`} target="_blank" rel="noopener" class="font-semibold text-brand hover:underline">
+                WhatsApp par poochho →
+              </a>
+            </p>
+          )
+        }
+      </div>
+      <div class="hidden bg-slate-100 sm:block">
+        {
+          category.data.cover ? (
+            <Image
+              src={category.data.cover}
+              alt={category.data.name}
+              width={800}
+              height={600}
+              class="h-full w-full object-cover"
+            />
+          ) : (
+            <span class="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">SS</span>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Sort + grid -->
+  <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-slate-500">
+      {products.length} item{products.length === 1 ? '' : 's'} in this category
+    </p>
+    {
+      products.length > 1 && (
+        <label class="flex items-center gap-2 text-sm font-medium text-ink-black">
+          Sort by
+          <select
+            id="sort-select"
+            class="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+          >
+            <option value="featured">Featured</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="name">Name: A to Z</option>
+          </select>
+        </label>
+      )
+    }
+  </div>
 
   {
     products.length > 0 ? (
-      <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+      <div id="category-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
         {products.map((p) => (
           <ProductCard product={p} />
         ))}
       </div>
     ) : (
       <p class="mt-8 rounded-xl border border-line bg-white p-6 text-center text-ink">
-        No products in this category yet — check back soon.
+        No products in this category yet — check back soon, or ask the shop on WhatsApp.
       </p>
     )
   }
+
+  <script>
+    const select = document.getElementById('sort-select') as HTMLSelectElement | null;
+    const grid = document.getElementById('category-grid');
+    if (select && grid) {
+      const original = Array.from(grid.children);
+      select.addEventListener('change', () => {
+        const items = Array.from(grid.children);
+        const price = (el: Element) => {
+          const v = (el as HTMLElement).dataset.price;
+          return v === '' || v == null ? Infinity : Number(v);
+        };
+        const name = (el: Element) => (el as HTMLElement).dataset.name ?? '';
+        if (select.value === 'price-asc') items.sort((a, b) => price(a) - price(b));
+        else if (select.value === 'price-desc') items.sort((a, b) => price(b) - price(a));
+        else if (select.value === 'name') items.sort((a, b) => name(a).localeCompare(name(b)));
+        else items.sort((a, b) => original.indexOf(a) - original.indexOf(b));
+        for (const item of items) grid.appendChild(item);
+      });
+    }
+  </script>
 </BaseLayout>

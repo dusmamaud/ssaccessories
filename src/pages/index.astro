@@ -1,78 +1,174 @@
 ---
-// SS Accessories — homepage: search, category tiles, featured products,
-// how ordering works.
+// SS Accessories — homepage: hero, search, category tiles, featured
+// products, why SS Accessories, how ordering works, WhatsApp CTA.
 import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { getSettings } from '../lib/settings';
+import { formatINR, formatPhoneDisplay, getSettings, ownerWhatsApp, phoneTelLink } from '../lib/settings';
 
 const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
 const categories = await getCollection('categories');
 const products = await getCollection('products');
 const published = products.filter((p) => p.data.inStock);
 const featured = published.filter((p) => p.data.featured);
 
 const countFor = (slug: string) => published.filter((p) => p.data.category === slug).length;
+
+// Hero collage: the 5 real product photos already in the catalogue.
+const byId = (id: string) => published.find((p) => p.id === id);
+const heroMain = byId('apple-usb-c-20w-power-adapter') ?? featured[0];
+const heroSmall = [
+  byId('oneplus-bullets-z2-anc'),
+  byId('realme-buds-wireless-3-neo'),
+  byId('bluefire-fighter-7w-speaker'),
+  byId('lipomah-iphone-battery-x'),
+].filter((p) => p != null);
+const waOrderText = encodeURIComponent('Hi SS Accessories, mujhe wholesale order karna hai.');
 ---
 
 <BaseLayout title={`${settings.shopName} — Wholesale Mobile & Electrical Accessories`}>
-  <!-- Hero — B2B wholesale storefront banner -->
-  <section class="reveal mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#064e3b] via-brand-dark to-brand px-5 py-9 text-white sm:mt-6 sm:px-8 sm:py-12">
-    <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-200">
-      Wholesale · Bijni, Assam
-    </p>
-    <h1 class="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
-      Mobile &amp; Electrical Accessories at Wholesale Prices
-    </h1>
-    <p class="mt-3 max-w-xl text-base leading-relaxed text-emerald-100">
-      Built for retailers — browse the catalogue, add products to your cart
-      and order on WhatsApp. The shop confirms every order on the phone.
-      No online payment.
-    </p>
-    <form action="/search" method="get" class="mt-6 flex max-w-xl gap-2" role="search">
-      <input
-        type="search"
-        name="q"
-        placeholder="Search products… e.g. speaker, charger, battery"
-        aria-label="Search products"
-        class="min-w-0 flex-1 rounded-lg border-0 bg-white px-4 py-3 text-ink-black outline-none focus:ring-2 focus:ring-white/70"
-      />
-      <button
-        type="submit"
-        class="shrink-0 rounded-lg bg-white px-5 py-3 font-bold text-emerald-900 transition hover:bg-emerald-100"
-      >
-        Search
-      </button>
-    </form>
-    <div class="mt-6 flex flex-wrap gap-2">
-      {
-        categories.map((c) => (
-          <a
-            href={`/category/${c.id}/`}
-            class="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+  <!-- Hero — split layout, solid deep emerald, no gradient wash -->
+  <section class="reveal mt-4 overflow-hidden rounded-2xl bg-brand text-white sm:mt-6">
+    <div class="grid grid-cols-1 lg:grid-cols-5">
+      <!-- Copy -->
+      <div class="min-w-0 px-5 py-9 sm:px-8 sm:py-12 lg:col-span-3">
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-200">
+          Wholesale · {settings.address ?? 'Bijni, Assam'}
+        </p>
+        <h1 class="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
+          Mobile &amp; Electrical Accessories at Wholesale Prices
+        </h1>
+        <p class="mt-3 max-w-xl text-base leading-relaxed text-emerald-100">
+          Built for retailers — browse the catalogue, add products to your
+          cart and order on WhatsApp. The shop confirms every order on the
+          phone. No online payment.
+        </p>
+        <form action="/search" method="get" class="mt-6 flex max-w-xl gap-2" role="search">
+          <input
+            type="search"
+            name="q"
+            placeholder="Search products… e.g. speaker, charger, battery"
+            aria-label="Search products"
+            class="min-w-0 flex-1 rounded-lg border-0 bg-white px-4 py-3 text-ink-black outline-none focus:ring-2 focus:ring-white/70"
+          />
+          <button
+            type="submit"
+            class="shrink-0 rounded-lg bg-white px-5 py-3 font-bold text-emerald-900 transition hover:bg-emerald-100"
           >
-            {c.data.name} · {countFor(c.id)}
+            Search
+          </button>
+        </form>
+        <div class="mt-5 flex flex-wrap gap-3">
+          {
+            ownerWa && (
+              <a
+                href={`https://wa.me/${ownerWa}?text=${waOrderText}`}
+                target="_blank"
+                rel="noopener"
+                class="rounded-lg bg-[#25d366] px-5 py-3 font-bold text-white transition hover:brightness-95"
+              >
+                WhatsApp par order karo
+              </a>
+            )
+          }
+          {
+            settings.phone && (
+              <a
+                href={phoneTelLink(settings.phone)}
+                class="rounded-lg border border-white/50 px-5 py-3 font-bold text-white transition hover:bg-white/10"
+              >
+                Call karo · {formatPhoneDisplay(settings.phone)}
+              </a>
+            )
+          }
+          <a
+            href="#categories"
+            class="rounded-lg px-5 py-3 font-bold text-white underline underline-offset-4 transition hover:text-emerald-100"
+          >
+            Catalogue dekho ↓
           </a>
-        ))
-      }
-      <a
-        href="/search"
-        class="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
-      >
-        All products →
-      </a>
+        </div>
+        <ul class="mt-8 flex flex-wrap gap-2 border-t border-white/20 pt-5 text-sm font-medium text-emerald-100">
+          <li class="rounded-full border border-white/25 bg-white/10 px-3 py-1.5">Wholesale only</li>
+          <li class="rounded-full border border-white/25 bg-white/10 px-3 py-1.5">No online payment</li>
+          <li class="rounded-full border border-white/25 bg-white/10 px-3 py-1.5">Phone par confirm</li>
+          <li class="rounded-full border border-white/25 bg-white/10 px-3 py-1.5">
+            {categories.length} categories · {published.length} products
+          </li>
+        </ul>
+      </div>
+
+      <!-- Collage — real product photos with price badges -->
+      <div class="min-w-0 bg-white p-4 sm:p-5 lg:col-span-2">
+        {
+          heroMain?.data.photo && (
+            <a href={`/product/${heroMain.id}/`} class="group block overflow-hidden rounded-xl bg-slate-100">
+              <Image
+                src={heroMain.data.photo}
+                alt={heroMain.data.name}
+                width={800}
+                height={800}
+                loading="eager"
+                fetchpriority="high"
+                class="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </a>
+          )
+        }
+        {
+          heroMain && (
+            <a href={`/product/${heroMain.id}/`} class="mt-3 flex items-center justify-between gap-2">
+              <span class="min-w-0 truncate text-sm font-bold text-ink-black hover:text-brand">
+                {heroMain.data.name}
+              </span>
+              <span class="shrink-0 text-sm font-bold text-brand-dark">
+                {heroMain.data.price != null ? formatINR(heroMain.data.price) : 'Price on request'}
+              </span>
+            </a>
+          )
+        }
+        <div class="mt-3 grid grid-cols-2 gap-3">
+          {
+            heroSmall.map((p) => (
+              <a href={`/product/${p.id}/`} class="group overflow-hidden rounded-xl border border-line bg-white">
+                <span class="block aspect-square overflow-hidden bg-slate-100">
+                  {p.data.photo ? (
+                    <Image
+                      src={p.data.photo}
+                      alt={p.data.name}
+                      width={400}
+                      height={400}
+                      loading="lazy"
+                      class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <span class="flex h-full w-full items-center justify-center text-xl font-bold text-slate-300">SS</span>
+                  )}
+                </span>
+                <span class="block px-2 py-2">
+                  <span class="block truncate text-xs font-semibold text-ink-black group-hover:text-brand">{p.data.name}</span>
+                  <span class="mt-0.5 block text-xs font-bold text-brand-dark">
+                    {p.data.price != null ? formatINR(p.data.price) : 'Price on request'}
+                  </span>
+                </span>
+              </a>
+            ))
+          }
+        </div>
+      </div>
     </div>
-    <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-sm font-medium text-emerald-100">
-      <li>✓ Wholesale prices for retailers</li>
-      <li>✓ No online payment</li>
-      <li>✓ Every order confirmed on the phone</li>
-    </ul>
   </section>
 
   <!-- Categories -->
-  <section class="mt-10">
-    <h2 class="reveal text-xl font-bold text-ink-black">Shop by category</h2>
+  <section id="categories" class="mt-10 scroll-mt-32">
+    <div class="flex items-end justify-between gap-4">
+      <h2 class="reveal text-xl font-bold text-ink-black">Shop by category</h2>
+      <a href="/search" class="reveal shrink-0 text-sm font-semibold text-brand hover:underline">
+        All products →
+      </a>
+    </div>
     <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
       {
         categories.map((c) => (
@@ -100,7 +196,7 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
                 {c.data.name}
               </span>
               <span class="mt-0.5 block text-sm text-slate-500">
-                {countFor(c.id)} item{countFor(c.id) === 1 ? '' : 's'}
+                {countFor(c.id)} item{countFor(c.id) === 1 ? '' : 's'} · Shop now →
               </span>
             </span>
           </a>
@@ -113,7 +209,15 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
   {
     featured.length > 0 && (
       <section class="mt-10">
-        <h2 class="reveal text-xl font-bold text-ink-black">Featured products</h2>
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="reveal text-xl font-bold text-ink-black">Featured products</h2>
+          <a href="/search" class="reveal shrink-0 text-sm font-semibold text-brand hover:underline">
+            View all →
+          </a>
+        </div>
+        <p class="reveal mt-1 text-sm text-slate-500">
+          Wholesale prices for retailers — MRP struck through where printed on the box.
+        </p>
         <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
           {featured.map((p) => (
             <ProductCard product={p} />
@@ -123,25 +227,79 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
     )
   }
 
+  <!-- Why SS Accessories -->
+  <section class="mt-12">
+    <h2 class="reveal text-xl font-bold text-ink-black">Why SS Accessories</h2>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="reveal rounded-xl border border-line bg-white p-5">
+        <p class="text-2xl font-bold text-brand">₹</p>
+        <p class="mt-2 font-bold text-ink-black">Wholesale retailer pricing</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">Prices on this catalogue are retailer (wholesale) prices, not retail prices.</p>
+      </div>
+      <div class="reveal rounded-xl border border-line bg-white p-5">
+        <p class="text-2xl font-bold text-brand">WhatsApp</p>
+        <p class="mt-2 font-bold text-ink-black">Order on WhatsApp</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">Add to cart, send your order on WhatsApp — no account, no online payment.</p>
+      </div>
+      <div class="reveal rounded-xl border border-line bg-white p-5">
+        <p class="text-2xl font-bold text-brand">Phone</p>
+        <p class="mt-2 font-bold text-ink-black">Confirmed on the phone</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">The shop calls you, verifies what you want, and confirms the order manually.</p>
+      </div>
+      <div class="reveal rounded-xl border border-line bg-white p-5">
+        <p class="text-2xl font-bold text-brand">Bijni</p>
+        <p class="mt-2 font-bold text-ink-black">Visit the shop</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">
+          {settings.address ?? 'Gerukabari, Bijni, Bongaigaon, Assam'}
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- How ordering works -->
   <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-white p-6">
     <h2 class="reveal text-xl font-bold text-ink-black">How ordering works</h2>
     <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
-      <li class="reveal">
+      <li class="reveal rounded-xl bg-page p-4">
         <p class="text-2xl font-bold text-brand">1</p>
         <p class="mt-1 font-semibold text-ink-black">Browse &amp; add to cart</p>
         <p class="text-ink">Pick products from the catalogue and add them to your cart — your WhatsApp number links the cart to you.</p>
       </li>
-      <li class="reveal">
+      <li class="reveal rounded-xl bg-page p-4">
         <p class="text-2xl font-bold text-brand">2</p>
         <p class="mt-1 font-semibold text-ink-black">Place your order</p>
         <p class="text-ink">Enter your name and WhatsApp number. The order goes to the shop on WhatsApp — and is saved for the shop's records.</p>
       </li>
-      <li class="reveal">
+      <li class="reveal rounded-xl bg-page p-4">
         <p class="text-2xl font-bold text-brand">3</p>
         <p class="mt-1 font-semibold text-ink-black">Shop confirms on the phone</p>
         <p class="text-ink">The owner calls you, verifies what you want, and confirms the order manually. Payment is fully manual.</p>
       </li>
     </ol>
   </section>
+
+  <!-- WhatsApp CTA banner -->
+  {
+    ownerWa && (
+      <section class="reveal mt-12 rounded-2xl bg-brand-dark px-6 py-8 text-white sm:px-8">
+        <div class="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <h2 class="text-xl font-bold sm:text-2xl">Bulk order karna hai? WhatsApp par bhejo.</h2>
+            <p class="mt-1 text-sm leading-relaxed text-emerald-100">
+              Catalogue se products chuno, cart banao, aur order seedha shop ko WhatsApp par bhejo.
+              {settings.phone ? ` Call bhi kar sakte ho: ${formatPhoneDisplay(settings.phone)}.` : ''}
+            </p>
+          </div>
+          <a
+            href={`https://wa.me/${ownerWa}?text=${waOrderText}`}
+            target="_blank"
+            rel="noopener"
+            class="shrink-0 rounded-lg bg-[#25d366] px-6 py-3 font-bold text-white transition hover:brightness-95"
+          >
+            WhatsApp par order karo
+          </a>
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>

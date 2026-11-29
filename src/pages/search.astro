@@ -29,6 +29,7 @@ const productsJson = JSON.stringify(all).replace(/</g, '\\u003c');
 
 <BaseLayout title="Search — SS Accessories">
   <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">Search products</h1>
+  <p class="reveal mt-1 text-ink">Type a product, brand or category — results update as you type.</p>
   <form id="search-form" action="/search" method="get" class="reveal mt-4 flex max-w-xl gap-2" role="search">
     <input
       id="search-input"

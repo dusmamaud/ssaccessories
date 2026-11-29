@@ -21,6 +21,21 @@ export function ownerWhatsApp(settings: Settings): string {
   return (settings.whatsappNumber ?? '').replace(/[^0-9]/g, '');
 }
 
+/** Indian 10-digit number as '+91 80895 69299'; anything else as-is. */
+export function formatPhoneDisplay(raw: string | undefined): string {
+  const digits = (raw ?? '').replace(/[^0-9]/g, '');
+  const d = digits.length === 12 && digits.startsWith('91') ? digits.slice(2) : digits;
+  if (d.length === 10) return `+91 ${d.slice(0, 5)} ${d.slice(5)}`;
+  return raw ?? '';
+}
+
+/** tel: link for an Indian number, e.g. 'tel:+918089569299'. */
+export function phoneTelLink(raw: string | undefined): string {
+  const digits = (raw ?? '').replace(/[^0-9]/g, '');
+  const d = digits.length === 10 ? `91${digits}` : digits;
+  return `tel:+${d}`;
+}
+
 export function formatINR(n: number): string {
   return '₹' + n.toLocaleString('en-IN');
 }

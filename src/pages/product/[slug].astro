@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
-import { formatINR } from '../../lib/settings';
+import { formatINR, formatPhoneDisplay, getSettings, ownerWhatsApp, phoneTelLink } from '../../lib/settings';
 
 export async function getStaticPaths() {
   const products = await getCollection('products');
@@ -31,6 +31,15 @@ const specs = (p.specs ?? '')
   .split('\n')
   .map((s) => s.trim())
   .filter(Boolean);
+const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
+const waEnquiry = ownerWa
+  ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(
+      `Hi SS Accessories, mujhe ${p.name} (${p.price != null ? formatINR(p.price) : 'price on request'}) ke baare mein poochhna hai.`,
+    )}`
+  : '';
+const hasDiscount = p.price != null && p.mrp != null && p.mrp > p.price;
+const discountPct = hasDiscount ? Math.round(((p.mrp! - p.price!) / p.mrp!) * 100) : 0;
 ---
 
 <BaseLayout title={`${p.name} — SS Accessories`} description={p.description} image={p.photo?.src}>
@@ -50,7 +59,7 @@ const specs = (p.specs ?? '')
     <span class="text-ink-black">{p.name}</span>
   </nav>
 
-  <div class="mt-4 grid gap-6 md:grid-cols-2">
+  <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
     <!-- Gallery -->
     <div class="reveal">
       <div class="overflow-hidden rounded-xl border border-line bg-white">
@@ -106,6 +115,13 @@ const specs = (p.specs ?? '')
           )
         }
       </p>
+      {
+        hasDiscount && (
+          <p class="mt-2 inline-block rounded-full bg-brand px-3 py-1 text-sm font-bold text-white">
+            {discountPct}% OFF · Save {formatINR(p.mrp! - p.price!)} vs MRP
+          </p>
+        )
+      }
       {
         p.price != null && p.mrp != null && p.mrp === p.price && (
           <p class="mt-1 text-sm text-slate-500">
@@ -183,10 +199,42 @@ const specs = (p.specs ?? '')
           )
         }
       </div>
+      {
+        waEnquiry && (
+          <a
+            href={waEnquiry}
+            target="_blank"
+            rel="noopener"
+            class="mt-3 block rounded-lg border-2 border-[#25d366] px-4 py-2.5 text-center font-semibold text-[#128c4b] transition hover:bg-[#25d366]/10"
+          >
+            WhatsApp par poochho
+          </a>
+        )
+      }
       <p class="mt-3 text-xs text-slate-500">
         Wholesale order — the shop calls you to verify and confirm. No online
         payment.
       </p>
+      <div class="mt-4 rounded-xl border border-line bg-page p-4 text-sm leading-relaxed text-ink">
+        <p class="font-bold text-ink-black">Shop se seedha sampark</p>
+        {
+          settings.phone && (
+            <p class="mt-1">
+              Call: <a href={phoneTelLink(settings.phone)} class="font-semibold text-brand hover:underline">{formatPhoneDisplay(settings.phone)}</a>
+            </p>
+          )
+        }
+        {
+          settings.address && <p class="mt-1">{settings.address}</p>
+        }
+        {
+          settings.email && (
+            <p class="mt-1">
+              <a href={`mailto:${settings.email}`} class="text-brand hover:underline">{settings.email}</a>
+            </p>
+          )
+        }
+      </div>
     </div>
   </div>
 

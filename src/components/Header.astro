@@ -1,23 +1,89 @@
 ---
-// SS Accessories — sticky header: shop name, search, my orders, cart.
+// SS Accessories — sticky header: contact top strip, shop name + category
+// nav, search / my orders / cart icons, call button. Mobile gets a
+// scrollable category-chips row under the main bar.
+import { getCollection } from 'astro:content';
+import type { Settings } from '../lib/settings';
+import { formatPhoneDisplay, ownerWhatsApp, phoneTelLink } from '../lib/settings';
+
 export interface Props {
-  shopName: string;
+  settings: Settings;
 }
 
-const { shopName } = Astro.props;
+const { settings } = Astro.props;
+const categories = await getCollection('categories');
+const ownerWa = ownerWhatsApp(settings);
+const phoneDisplay = formatPhoneDisplay(settings.phone);
 ---
 
 <header class="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
+  <!-- Contact top strip -->
+  <div class="bg-brand-dark text-white">
+    <div class="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-1.5 text-xs sm:px-6">
+      {
+        settings.address && (
+          <span class="hidden min-w-0 truncate md:inline">{settings.address}</span>
+        )
+      }
+      <span class="flex-1 md:hidden">Wholesale · Bijni, Assam</span>
+      <span class="ml-auto flex shrink-0 items-center gap-4">
+        {
+          settings.phone && (
+            <a href={phoneTelLink(settings.phone)} class="font-semibold text-white hover:underline">
+              Call: {phoneDisplay}
+            </a>
+          )
+        }
+        {
+          settings.email && (
+            <a href={`mailto:${settings.email}`} class="hidden text-white hover:underline sm:inline">
+              {settings.email}
+            </a>
+          )
+        }
+        <a href="https://ssaccessories.in" target="_blank" rel="noopener" class="hidden text-white hover:underline lg:inline">
+          ssaccessories.in
+        </a>
+      </span>
+    </div>
+  </div>
+
+  <!-- Main bar -->
   <div class="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
-    <a href="/" class="flex min-w-0 items-center gap-2">
+    <a href="/" class="flex shrink-0 items-center gap-2">
       <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
         SS
       </span>
-      <span class="truncate text-lg font-bold tracking-tight text-ink-black">
-        {shopName}
+      <span class="whitespace-nowrap text-lg font-bold tracking-tight text-ink-black">
+        {settings.shopName}
       </span>
     </a>
+
+    <!-- Desktop category nav (logo links home, so no Home link here) -->
+    <nav aria-label="Categories" class="ml-2 hidden items-center gap-0.5 lg:flex">
+      {
+        categories.map((c) => (
+          <a href={`/category/${c.id}/`} class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-ink hover:bg-slate-100">
+            {c.id === 'earphones-neckband' ? 'Earphones' : c.data.name}
+          </a>
+        ))
+      }
+      <a href="/search" class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-brand hover:bg-brand-light">All products</a>
+    </nav>
+
     <div class="flex-1"></div>
+    {
+      ownerWa && (
+        <a
+          href={`https://wa.me/${ownerWa}`}
+          target="_blank"
+          rel="noopener"
+          class="hidden rounded-lg bg-[#25d366] px-3 py-2 text-sm font-semibold text-white transition hover:brightness-95 sm:inline-block"
+        >
+          WhatsApp
+        </a>
+      )
+    }
     <a
       href="/search"
       aria-label="Search products"
@@ -56,4 +122,21 @@ const { shopName } = Astro.props;
       </span>
     </a>
   </div>
+
+  <!-- Mobile category chips -->
+  <nav aria-label="Categories" class="border-t border-line lg:hidden">
+    <div class="mx-auto flex w-full max-w-6xl gap-2 overflow-x-auto px-4 py-2 sm:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <a href="/" class="shrink-0 rounded-full bg-brand px-3 py-1.5 text-xs font-semibold text-white">Home</a>
+      {
+        categories.map((c) => (
+          <a href={`/category/${c.id}/`} class="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink-black hover:border-brand">
+            {c.data.name}
+          </a>
+        ))
+      }
+      <a href="/search" class="shrink-0 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-semibold text-brand hover:border-brand">
+        All products →
+      </a>
+    </div>
+  </nav>
 </header>
