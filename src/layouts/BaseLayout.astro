@@ -225,6 +225,8 @@ const ogImage = new URL(image ?? '/og-image.png', Astro.site).href;
           name: btn.dataset.name ?? '',
           price: btn.dataset.price ? Number(btn.dataset.price) : null,
           photo: btn.dataset.photo || null,
+          photoAvif: btn.dataset.photoAvif || null,
+          photoWebp: btn.dataset.photoWebp || null,
         };
         let qty = 1;
         if (btn.dataset.qtyInput) {

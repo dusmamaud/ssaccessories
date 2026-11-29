@@ -1,7 +1,7 @@
 ---
 // SS Accessories — category page: banner with cover, description, item
 // count, product grid with client-side sort, WhatsApp CTA.
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
@@ -66,11 +66,17 @@ const products = allProducts.filter(
       <div class="hidden bg-slate-100 sm:block">
         {
           category.data.cover ? (
-            <Image
+            <Picture
               src={category.data.cover}
               alt={category.data.name}
               width={800}
               height={600}
+              formats={['avif', 'webp']}
+              fallbackFormat="jpg"
+              widths={[400, 800]}
+              sizes="(max-width: 640px) 100vw, 50vw"
+              loading="eager"
+              fetchpriority="high"
               class="h-full w-full object-cover"
             />
           ) : (

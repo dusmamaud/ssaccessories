@@ -9,6 +9,10 @@ export interface CartItem {
   price: number | null;
   qty: number;
   photo: string | null;
+  /** 200px thumb URLs for the cart <picture> (AVIF → WebP → JPG fallback).
+   *  Optional so carts saved before this change (only `photo`) still render. */
+  photoAvif?: string | null;
+  photoWebp?: string | null;
 }
 
 const CART_KEY = 'ss-cart-v1';

@@ -1,6 +1,9 @@
 ---
 // SS Accessories — product detail: gallery, price, MOQ, specs, ADD TO CART.
-import { Image } from 'astro:assets';
+// Images: <Picture> AVIF → WebP → JPG fallback (Astro generates all three
+// at build time from the one JPG the owner uploads in Keystatic). The gallery
+// swap updates the <picture> sources, not just the <img> src.
+import { Picture, getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
@@ -28,6 +31,35 @@ const related = allProducts
   .filter((x) => x.data.category === p.category && x.id !== product.id && x.data.inStock)
   .slice(0, 4);
 const gallery = [p.photo, ...(p.gallery ?? [])].filter(Boolean);
+// Optimised URLs for the gallery swap: each gallery image gets AVIF/WebP/JPG
+// srcsets (600w + 900w) so the click handler can swap the <picture> sources
+// without a reload. Width descriptors use the true resized widths.
+const scaledWidth = (w: number, h: number, box: number) =>
+  Math.round(w * Math.min(box / w, box / h));
+const swapData = await Promise.all(
+  gallery.map(async (img) => {
+    if (!img) return null;
+    const mk = async (format: 'avif' | 'webp' | 'jpg') => {
+      const u600 = (await getImage({ src: img, format, width: 600, height: 600 })).src;
+      const u900 = (await getImage({ src: img, format, width: 900, height: 900 })).src;
+      return `${u600} ${scaledWidth(img.width, img.height, 600)}w, ${u900} ${scaledWidth(img.width, img.height, 900)}w`;
+    };
+    return {
+      avifSrcset: await mk('avif'),
+      webpSrcset: await mk('webp'),
+      jpgSrcset: await mk('jpg'),
+      jpg: (await getImage({ src: img, format: 'jpg', width: 900, height: 900 })).src,
+    };
+  }),
+);
+// Small 200px thumb URLs for the cart (ADD TO CART stores these).
+const thumbUrls = p.photo
+  ? {
+      avif: (await getImage({ src: p.photo, format: 'avif', width: 200, height: 200 })).src,
+      webp: (await getImage({ src: p.photo, format: 'webp', width: 200, height: 200 })).src,
+      jpg: (await getImage({ src: p.photo, format: 'jpg', width: 200, height: 200 })).src,
+    }
+  : null;
 const specs = (p.specs ?? '')
   .split('\n')
   .map((s) => s.trim())
@@ -64,14 +96,18 @@ const waEnquiry = ownerWa
       <div class="overflow-hidden rounded-xl border border-line bg-white">
         {
           gallery[0] ? (
-            <Image
-              id="main-photo"
+            <Picture
               src={gallery[0]}
               alt={p.name}
               width={900}
               height={900}
+              formats={['avif', 'webp']}
+              fallbackFormat="jpg"
+              widths={[600, 900]}
+              sizes="(max-width: 768px) 100vw, 50vw"
               loading="eager"
               fetchpriority="high"
+              pictureAttributes={{ id: 'main-photo-picture' }}
               class="aspect-square w-full object-cover"
             />
           ) : (
@@ -87,11 +123,25 @@ const waEnquiry = ownerWa
             {gallery.map((img, i) => (
               <button
                 type="button"
-                data-gallery-thumb={img?.src}
+                data-gallery-thumb
+                data-avif-srcset={swapData[i]?.avifSrcset}
+                data-webp-srcset={swapData[i]?.webpSrcset}
+                data-jpg-srcset={swapData[i]?.jpgSrcset}
+                data-jpg={swapData[i]?.jpg}
                 aria-label={`View photo ${i + 1}`}
                 class="overflow-hidden rounded-lg border border-line bg-white transition hover:border-brand"
               >
-                <img src={img?.src} alt="" class="h-16 w-16 object-cover" />
+                {img ? (
+                  <Picture
+                    src={img}
+                    alt=""
+                    width={128}
+                    height={128}
+                    formats={['avif', 'webp']}
+                    fallbackFormat="jpg"
+                    class="h-16 w-16 object-cover"
+                  />
+                ) : null}
               </button>
             ))}
           </div>
@@ -169,7 +219,9 @@ const waEnquiry = ownerWa
               data-slug={product.id}
               data-name={p.name}
               data-price={p.price != null ? String(p.price) : ''}
-              data-photo={p.photo?.src ?? ''}
+              data-photo={thumbUrls?.jpg ?? ''}
+              data-photo-webp={thumbUrls?.webp ?? ''}
+              data-photo-avif={thumbUrls?.avif ?? ''}
               data-qty-input="qty"
               class="flex-1 rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
             >
@@ -239,11 +291,26 @@ const waEnquiry = ownerWa
   }
 
   <script>
-    const mainPhoto = document.getElementById('main-photo') as HTMLImageElement | null;
+    // Gallery swap: update the <picture> sources AND the <img> fallback —
+    // setting only img.src would leave the <source> elements pointing at
+    // the previous photo, and the browser would keep showing it.
+    const picture = document.getElementById('main-photo-picture');
+    const mainImg = picture?.querySelector('img');
+    const avifSource = picture?.querySelector('source[type="image/avif"]');
+    const webpSource = picture?.querySelector('source[type="image/webp"]');
     document.querySelectorAll('[data-gallery-thumb]').forEach((thumb) => {
       thumb.addEventListener('click', () => {
-        const src = (thumb as HTMLElement).dataset.galleryThumb;
-        if (mainPhoto && src) mainPhoto.src = src;
+        const el = thumb as HTMLElement;
+        const avif = el.dataset.avifSrcset;
+        const webp = el.dataset.webpSrcset;
+        const jpgSrcset = el.dataset.jpgSrcset;
+        const jpg = el.dataset.jpg;
+        if (avifSource && avif) avifSource.setAttribute('srcset', avif);
+        if (webpSource && webp) webpSource.setAttribute('srcset', webp);
+        if (mainImg) {
+          if (jpgSrcset) mainImg.srcset = jpgSrcset;
+          if (jpg) mainImg.src = jpg;
+        }
       });
     });
   </script>

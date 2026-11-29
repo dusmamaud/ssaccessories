@@ -2,7 +2,9 @@
 // SS Accessories — product card (Quicksell model): square photo, name, bold
 // price, MOQ, full-width ADD TO CART. "Price on request" when no price is
 // set. Retailers only care about name, price and MOQ — no MRP on the card.
-import { Image } from 'astro:assets';
+// Images: <Picture> AVIF → WebP → JPG fallback (Astro generates all three
+// at build time from the one JPG the owner uploads in Keystatic).
+import { Picture, getImage } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { formatINR } from '../lib/settings';
 
@@ -13,6 +15,15 @@ export interface Props {
 const { product } = Astro.props;
 const p = product.data;
 const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
+// Small 200px thumb URLs for the cart (ADD TO CART stores these in
+// localStorage; the cart renders them as a <picture> too).
+const thumb = p.photo
+  ? {
+      avif: (await getImage({ src: p.photo, format: 'avif', width: 200, height: 200 })).src,
+      webp: (await getImage({ src: p.photo, format: 'webp', width: 200, height: 200 })).src,
+      jpg: (await getImage({ src: p.photo, format: 'jpg', width: 200, height: 200 })).src,
+    }
+  : null;
 ---
 
 <article
@@ -23,11 +34,15 @@ const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
   <a href={`/product/${product.id}/`} class="relative block aspect-square overflow-hidden bg-slate-100">
     {
       p.photo ? (
-        <Image
+        <Picture
           src={p.photo}
           alt={p.name}
           width={600}
           height={600}
+          formats={['avif', 'webp']}
+          fallbackFormat="jpg"
+          widths={[300, 600]}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           class="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
         />
       ) : (
@@ -60,7 +75,9 @@ const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
           data-slug={product.id}
           data-name={p.name}
           data-price={p.price != null ? String(p.price) : ''}
-          data-photo={p.photo?.src ?? ''}
+          data-photo={thumb?.jpg ?? ''}
+          data-photo-webp={thumb?.webp ?? ''}
+          data-photo-avif={thumb?.avif ?? ''}
           class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-dark"
         >
           ADD TO CART

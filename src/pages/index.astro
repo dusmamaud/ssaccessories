@@ -1,7 +1,9 @@
 ---
 // SS Accessories — homepage: hero, search, category tiles, featured
 // products, why SS Accessories, how ordering works, WhatsApp CTA.
-import { Image } from 'astro:assets';
+// Images: <Picture> AVIF → WebP → JPG fallback (Astro generates all three
+// at build time from the one JPG the owner uploads in Keystatic).
+import { Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
@@ -74,11 +76,15 @@ const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a who
           >
             <span class="block aspect-square overflow-hidden bg-slate-100">
               {c.data.cover ? (
-                <Image
+                <Picture
                   src={c.data.cover}
                   alt={c.data.name}
                   width={500}
                   height={500}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="jpg"
+                  widths={[300, 500]}
+                  sizes="(max-width: 640px) 50vw, 25vw"
                   class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               ) : (

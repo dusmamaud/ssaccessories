@@ -212,8 +212,13 @@ const ownerWa = ownerWhatsApp(settings);
       for (const item of items) {
         const row = document.createElement('div');
         row.className = 'flex gap-3 rounded-xl border border-line bg-white p-3';
+        // Cart thumb as <picture> AVIF → WebP → JPG (URLs come from our own
+        // build, never user input). Old carts saved before photoAvif /
+        // photoWebp existed fall back to the plain JPG <img>.
         const photo = item.photo
-          ? `<img src="${item.photo}" alt="" class="h-20 w-20 shrink-0 rounded-lg object-cover bg-slate-100" />`
+          ? item.photoAvif || item.photoWebp
+            ? `<picture class="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">${item.photoAvif ? `<source srcset="${item.photoAvif}" type="image/avif" />` : ''}${item.photoWebp ? `<source srcset="${item.photoWebp}" type="image/webp" />` : ''}<img src="${item.photo}" alt="" class="h-full w-full object-cover" loading="lazy" /></picture>`
+            : `<img src="${item.photo}" alt="" class="h-20 w-20 shrink-0 rounded-lg object-cover bg-slate-100" loading="lazy" />`
           : `<span class="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-lg font-bold text-slate-300">SS</span>`;
         const priceText = item.price != null ? formatINR(item.price) : 'Price on request';
         const lineTotal = item.price != null ? formatINR(item.price * item.qty) : '—';

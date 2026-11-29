@@ -7,7 +7,7 @@
 // Settings → "Google Maps link" (see src/lib/maps.ts — embed, short, share
 // and dropped-pin links are all understood; empty falls back to the area map).
 import { DEFAULT_MAP_QUERY, resolveMapLinks } from '../lib/maps';
-import { Image } from 'astro:assets';
+import { Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import {
   ArrowRight,
@@ -63,11 +63,13 @@ const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
     <!-- Brand + ordering trust points -->
     <div class="sm:col-span-2 lg:col-span-4">
       <p class="flex items-center">
-        <Image
+        <Picture
           src={logoImg}
           alt="SS Accessories — Wholesale"
           width={480}
           height={160}
+          formats={['avif', 'webp']}
+          fallbackFormat="png"
           class="h-8 w-auto"
         />
       </p>

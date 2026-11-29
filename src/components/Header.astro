@@ -8,7 +8,10 @@
 // Scroll behaviour (research-backed): hide on scroll down, show on scroll
 // up (NN/g partially persistent header; Troiana 2026), transform-only so
 // there is no layout shift, 300ms ease, reduced-motion respected.
-import { Image } from 'astro:assets';
+// Logo: <Picture> AVIF → WebP → PNG fallback — AVIF/WebP keep the alpha
+// channel, and the PNG fallback means the logo never gains a solid
+// background on old browsers.
+import { Picture } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import {
   EnvelopeSimple,
@@ -74,11 +77,13 @@ const isCurrent = (href: string) =>
   <!-- Main bar — one row on every screen -->
   <div class="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-4 sm:px-6">
     <a href="/" class="flex shrink-0 items-center" aria-label="SS Accessories — home">
-      <Image
+      <Picture
         src={logoImg}
         alt="SS Accessories — Wholesale"
         width={480}
         height={160}
+        formats={['avif', 'webp']}
+        fallbackFormat="png"
         loading="eager"
         fetchpriority="high"
         class="h-10 w-auto sm:h-11"
@@ -170,7 +175,15 @@ const isCurrent = (href: string) =>
 >
   <div class="flex items-center justify-between border-b border-line px-4 py-2">
     <a href="/" class="flex items-center" aria-label="SS Accessories — home">
-      <Image src={logoImg} alt="SS Accessories — Wholesale" width={480} height={160} class="h-8 w-auto" />
+      <Picture
+        src={logoImg}
+        alt="SS Accessories — Wholesale"
+        width={480}
+        height={160}
+        formats={['avif', 'webp']}
+        fallbackFormat="png"
+        class="h-8 w-auto"
+      />
     </a>
     <button
       type="button"
