@@ -1,3 +1,9 @@
+/* Inter, self-hosted (no Google Fonts CDN). @fontsource-variable/inter ships
+   ONE variable woff2 (weight 100–900) per subset; the wght.css @font-face
+   rules use unicode-range, so the browser downloads only the latin file
+   (~48 KB) for this English-only site. font-display: swap is declared by
+   Fontsource. Family name is 'Inter Variable'. */
+@import "@fontsource-variable/inter/wght.css";
 @import "tailwindcss";
 
 /* SS Accessories design tokens — gold accent from the real shop logo
@@ -14,7 +20,7 @@
   --color-line: #e2e8f0;
   --color-ink: #334155;
   --color-ink-black: #0f172a;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @layer base {
