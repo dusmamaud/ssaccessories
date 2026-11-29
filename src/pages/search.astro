@@ -17,7 +17,6 @@ const all = products.map((p) => ({
   slug: p.id,
   name: p.data.name,
   price: p.data.price ?? null,
-  mrp: p.data.mrp ?? null,
   moq: p.data.moq ?? null,
   category: catName(p.data.category),
   description: p.data.description ?? '',
@@ -41,7 +40,7 @@ const productsJson = JSON.stringify(all).replace(/</g, '\\u003c');
     />
     <button
       type="submit"
-      class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+      class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
     >
       Search
     </button>
@@ -68,7 +67,6 @@ const productsJson = JSON.stringify(all).replace(/</g, '\\u003c');
       slug: string;
       name: string;
       price: number | null;
-      mrp: number | null;
       moq: number | null;
       category: string;
       description: string;
@@ -89,23 +87,19 @@ const productsJson = JSON.stringify(all).replace(/</g, '\\u003c');
 
     function cardHtml(p: SearchProduct): string {
       const price = p.price != null ? formatINR(p.price) : 'Price on request';
-      const mrp =
-        p.price != null && p.mrp != null && p.mrp > p.price
-          ? `<span class="ml-2 text-sm font-normal text-slate-400 line-through">${formatINR(p.mrp)}</span>`
-          : '';
-      const moq = p.moq != null ? `<p class="mt-0.5 text-xs text-slate-500">MOQ: ${p.moq}</p>` : '';
+      const moq = p.moq != null ? `<p class="mt-0.5 text-xs font-medium text-ink">MOQ: ${p.moq}</p>` : '';
       const photo = p.photo
         ? `<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="lazy" />`
         : `<span class="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">SS</span>`;
       const button = p.inStock
-        ? `<button type="button" data-add-to-cart data-slug="${p.slug}" data-name="${esc(p.name)}" data-price="${p.price != null ? String(p.price) : ''}" data-photo="${p.photo}" class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark">ADD TO CART</button>`
+        ? `<button type="button" data-add-to-cart data-slug="${p.slug}" data-name="${esc(p.name)}" data-price="${p.price != null ? String(p.price) : ''}" data-photo="${p.photo}" class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-dark">ADD TO CART</button>`
         : `<button type="button" disabled class="mt-3 w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500">Out of stock</button>`;
       return `
         <article class="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md">
           <a href="/product/${p.slug}/" class="relative block aspect-square overflow-hidden bg-slate-100">${photo}</a>
           <div class="flex flex-1 flex-col p-3">
-            <a href="/product/${p.slug}/"><h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand">${esc(p.name)}</h3></a>
-            <p class="mt-1.5 text-base font-bold text-ink-black">${price}${mrp}</p>
+            <a href="/product/${p.slug}/"><h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand-ink">${esc(p.name)}</h3></a>
+            <p class="mt-1.5 text-base font-bold text-ink-black">${price}</p>
             ${moq}
             <div class="flex-1"></div>
             ${button}

@@ -14,7 +14,7 @@ const ownerWa = ownerWhatsApp(settings);
 
 <BaseLayout title="Cart — SS Accessories">
   <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">Your cart</h1>
-  <p class="reveal mt-1 text-ink">Review your items, then place the order on WhatsApp. No online payment — the shop calls you to confirm.</p>
+  <p class="reveal mt-1 text-ink">Review your items, then place the order on WhatsApp. The shop calls you to confirm.</p>
 
   <!-- Empty state -->
   <div id="cart-empty" class="reveal mt-6 hidden rounded-xl border border-line bg-white p-8 text-center">
@@ -22,7 +22,7 @@ const ownerWa = ownerWhatsApp(settings);
     <p class="mt-1 text-ink">Browse the catalogue and add products to order.</p>
     <a
       href="/"
-      class="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+      class="mt-4 inline-block rounded-lg bg-brand px-5 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
     >
       Browse products
     </a>
@@ -99,12 +99,12 @@ const ownerWa = ownerWhatsApp(settings);
             <button
               type="submit"
               id="order-submit"
-              class="w-full rounded-lg bg-brand px-4 py-3 font-semibold text-white transition hover:bg-brand-dark"
+              class="w-full rounded-lg bg-brand px-4 py-3 font-semibold text-black transition hover:bg-brand-dark"
             >
               Place order on WhatsApp
             </button>
             <p class="text-center text-xs text-slate-500">
-              No online payment — the shop calls you to verify and confirm.
+              The shop calls you to verify and confirm your order.
             </p>
           </form>
         </div>
@@ -128,11 +128,11 @@ const ownerWa = ownerWhatsApp(settings);
     <button
       type="button"
       id="copy-summary"
-      class="mt-3 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+      class="mt-3 rounded-lg bg-brand px-5 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
     >
       Copy order summary
     </button>
-    <a href="/" class="ml-3 text-sm font-medium text-brand hover:underline">
+    <a href="/" class="ml-3 text-sm font-medium text-brand-ink hover:underline">
       Continue shopping
     </a>
   </div>
@@ -186,11 +186,11 @@ const ownerWa = ownerWhatsApp(settings);
       const { priced, hasOnRequest } = cartTotal();
       lines.push('--------------------------');
       if (hasOnRequest && priced === 0) {
-        lines.push('Total: to be confirmed on the phone');
+        lines.push('Total: the shop confirms it on the phone');
       } else {
         lines.push(`Total (priced items): ${formatINR(priced)}`);
       }
-      if (hasOnRequest) lines.push('(+ items on request — price to be confirmed)');
+      if (hasOnRequest) lines.push('(+ items on request — the shop confirms the price)');
       lines.push('');
       lines.push(`Retailer: ${name}`);
       if (shop) lines.push(`Shop: ${shop}`);
@@ -237,7 +237,7 @@ const ownerWa = ownerWhatsApp(settings);
       const { priced, hasOnRequest } = cartTotal();
       totalEl.textContent =
         hasOnRequest && priced === 0
-          ? 'Total: to be confirmed'
+          ? 'Total: confirmed on the phone'
           : `Total: ${formatINR(priced)}`;
       onRequestEl.classList.toggle('hidden', !hasOnRequest);
     }
@@ -314,11 +314,11 @@ const ownerWa = ownerWhatsApp(settings);
     copyBtn.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(summaryText.value);
-        copyBtn.textContent = 'Copied ✓';
+        copyBtn.textContent = 'Copied';
       } catch {
         summaryText.select();
         document.execCommand('copy');
-        copyBtn.textContent = 'Copied ✓';
+        copyBtn.textContent = 'Copied';
       }
       window.setTimeout(() => {
         copyBtn.textContent = 'Copy order summary';

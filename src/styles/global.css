@@ -1,11 +1,15 @@
 @import "tailwindcss";
 
-/* SS Accessories design tokens — clean wholesale look. */
+/* SS Accessories design tokens — gold accent from the real shop logo
+   (white S + yellow/gold S on black). Gold #F0B400 is the primary; gold
+   backgrounds always take BLACK text (white on gold fails contrast).
+   --color-brand-ink is the darker gold used for text links on white. */
 @theme {
-  --color-brand: #047857;
-  --color-brand-dark: #065f46;
-  --color-brand-light: #ecfdf5;
-  --color-brand-border: #a7f3d0;
+  --color-brand: #f0b400;
+  --color-brand-dark: #d97706;
+  --color-brand-light: #fffbeb;
+  --color-brand-border: #fde68a;
+  --color-brand-ink: #92400e;
   --color-page: #f8fafc;
   --color-line: #e2e8f0;
   --color-ink: #334155;
@@ -23,7 +27,7 @@
   }
 
   a {
-    color: var(--color-brand);
+    color: var(--color-brand-ink);
   }
 }
 

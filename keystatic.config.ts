@@ -96,12 +96,12 @@ export default config({
         mrp: fields.number({
           label: 'MRP (₹)',
           description:
-            'Optional. Only when printed on the box. Shown struck-through next to the wholesale price.',
+            'Optional. Only when printed on the box. Shown as a small note on the product page — never on cards.',
         }),
         moq: fields.integer({
           label: 'MOQ (minimum order quantity)',
           description:
-            'Optional. Shown on the product page when set (like Quicksell), e.g. MOQ: 10.',
+            'Optional. Shown on the product card and product page when set (like Quicksell), e.g. MOQ: 10.',
         }),
         description: fields.text({
           label: 'Short description',
@@ -110,7 +110,7 @@ export default config({
         }),
         specs: fields.text({
           label: 'Specifications',
-          description: 'One spec per line. Shown as a bullet list on the product page.',
+          description: 'One spec per line. Shown collapsed under "Specifications" on the product page.',
           multiline: true,
         }),
         photo: productImage(
@@ -173,7 +173,7 @@ export default config({
           description: 'Short intro shown in the footer.',
           multiline: true,
           defaultValue:
-            'SS Accessories is a wholesale shop for mobile accessories and electrical accessories. Retailers can browse the catalogue, add products to a cart and place an order — the shop confirms every order on the phone. No online payment, no shipping.',
+            'SS Accessories is a wholesale shop for mobile accessories and electrical accessories. Retailers can browse the catalogue, add products to a cart and place an order — the shop confirms every order on the phone.',
         }),
       },
     }),

@@ -1,7 +1,7 @@
 ---
 // SS Accessories — product card (Quicksell model): square photo, name, bold
-// price, full-width ADD TO CART. "Price on request" when no price is set.
-// Discount badge + "Save ₹X" are computed from price vs MRP — never hardcoded.
+// price, MOQ, full-width ADD TO CART. "Price on request" when no price is
+// set. Retailers only care about name, price and MOQ — no MRP on the card.
 import { Image } from 'astro:assets';
 import type { CollectionEntry } from 'astro:content';
 import { formatINR } from '../lib/settings';
@@ -13,11 +13,6 @@ export interface Props {
 const { product } = Astro.props;
 const p = product.data;
 const priceLabel = p.price != null ? formatINR(p.price) : 'Price on request';
-const hasDiscount = p.price != null && p.mrp != null && p.mrp > p.price;
-const discountPct = hasDiscount
-  ? Math.round(((p.mrp! - p.price!) / p.mrp!) * 100)
-  : 0;
-const saveAmount = hasDiscount ? p.mrp! - p.price! : 0;
 ---
 
 <article
@@ -41,40 +36,19 @@ const saveAmount = hasDiscount ? p.mrp! - p.price! : 0;
         </span>
       )
     }
-    {
-      hasDiscount && (
-        <span class="absolute left-2 top-2 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white">
-          {discountPct}% OFF
-        </span>
-      )
-    }
   </a>
   <div class="flex flex-1 flex-col p-3">
     <a href={`/product/${product.id}/`}>
-      <h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand">
+      <h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand-ink">
         {p.name}
       </h3>
     </a>
     <p class="mt-1.5 text-base font-bold text-ink-black">
       {priceLabel}
-      {
-        hasDiscount && (
-          <span class="ml-2 text-sm font-normal text-slate-400 line-through">
-            {formatINR(p.mrp!)}
-          </span>
-        )
-      }
     </p>
     {
-      hasDiscount && (
-        <p class="mt-0.5 text-xs font-semibold text-brand-dark">
-          Save {formatINR(saveAmount)} vs MRP
-        </p>
-      )
-    }
-    {
       p.moq != null && (
-        <p class="mt-0.5 text-xs text-slate-500">MOQ: {p.moq}</p>
+        <p class="mt-0.5 text-xs font-medium text-ink">MOQ: {p.moq}</p>
       )
     }
     <div class="flex-1"></div>
@@ -87,7 +61,7 @@ const saveAmount = hasDiscount ? p.mrp! - p.price! : 0;
           data-name={p.name}
           data-price={p.price != null ? String(p.price) : ''}
           data-photo={p.photo?.src ?? ''}
-          class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-dark"
+          class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-dark"
         >
           ADD TO CART
         </button>

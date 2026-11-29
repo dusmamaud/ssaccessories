@@ -5,6 +5,7 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { WhatsappLogo, X } from '@phosphor-icons/react';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
 
 export interface Props {
@@ -19,7 +20,7 @@ const settings = await getSettings();
 const ownerWa = ownerWhatsApp(settings);
 const metaDescription =
   description ?? `${settings.shopName} — ${settings.tagline ?? 'Wholesale mobile & electrical accessories'}. Browse the catalogue, add to cart and order on WhatsApp.`;
-const ogImage = image ? new URL(image, Astro.site).href : undefined;
+const ogImage = new URL(image ?? '/og-image.png', Astro.site).href;
 ---
 
 <!doctype html>
@@ -45,7 +46,8 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
         </>
       )
     }
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
     <Header settings={settings} />
@@ -63,9 +65,7 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
           aria-label="Chat with the shop on WhatsApp"
           class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition-transform hover:scale-105"
         >
-          <svg viewBox="0 0 24 24" class="h-7 w-7 fill-current" aria-hidden="true">
-            <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5.1-1.3A10 10 0 1 0 12 2Zm0 2a8 8 0 1 1-4.1 14.9l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 0 1 12 4Zm-3.6 4.7c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.1s.9 2.5 1.1 2.6c.1.2 1.9 2.9 4.6 4 .6.3 1.1.4 1.5.6.6.2 1.2.2 1.6.1.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.6-.3l-2.2-1.1c-.3-.1-.5-.2-.7.1l-.9 1.1c-.2.2-.3.2-.6.1a7.6 7.6 0 0 1-2.2-1.4 8.3 8.3 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.5-.6c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5L8.6 9c-.2-.5-.4-.6-.6-.6h-.6Z" />
-          </svg>
+          <WhatsappLogo size={28} weight="fill" />
         </a>
       )
     }
@@ -88,9 +88,9 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
             type="button"
             id="phone-gate-close"
             aria-label="Close"
-            class="rounded p-1 text-2xl leading-none text-slate-400 hover:text-slate-700"
+            class="rounded p-1 text-slate-400 hover:text-slate-700"
           >
-            &times;
+            <X size={20} weight="bold" />
           </button>
         </div>
         <p class="mt-1 text-sm text-ink">
@@ -114,7 +114,7 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
           </p>
           <button
             type="submit"
-            class="mt-4 w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+            class="mt-4 w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
           >
             Continue
           </button>
@@ -235,7 +235,7 @@ const ogImage = image ? new URL(image, Astro.site).href : undefined;
 
         addToCart(item, qty);
         const original = btn.textContent;
-        btn.textContent = 'Added ✓';
+        btn.textContent = 'Added';
         btn.setAttribute('disabled', '');
         window.setTimeout(() => {
           btn.textContent = original;
