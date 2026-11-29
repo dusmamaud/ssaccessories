@@ -1,0 +1,38 @@
+---
+// Brand icons — OFFICIAL Simple Icons paths (simpleicons.org / the
+// `simple-icons` npm package), not redrawn lookalikes. Phosphor's brand
+// icons are Phosphor-style redraws, which is why the WhatsApp mark did
+// not look like the real WhatsApp logo. Each icon is a single path on a
+// 24×24 viewBox, drawn with fill="currentColor", so it takes the colour
+// of whatever button/text wraps it (WhatsApp green, gold, white…).
+// Only the four brands the site actually uses are imported.
+import { siFacebook, siInstagram, siWhatsapp, siYoutube } from 'simple-icons';
+
+export interface Props {
+  brand: 'whatsapp' | 'instagram' | 'facebook' | 'youtube';
+  size?: number;
+  class?: string;
+}
+
+const { brand, size = 20, class: className } = Astro.props;
+
+const ICONS = {
+  whatsapp: siWhatsapp,
+  instagram: siInstagram,
+  facebook: siFacebook,
+  youtube: siYoutube,
+} as const;
+
+const icon = ICONS[brand];
+---
+
+<svg
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="currentColor"
+  class={className}
+  aria-hidden="true"
+>
+  <path d={icon.path} />
+</svg>

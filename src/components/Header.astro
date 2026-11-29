@@ -21,9 +21,9 @@ import {
   Phone,
   ShoppingCart,
   User,
-  WhatsappLogo,
   X,
 } from '@phosphor-icons/react';
+import BrandIcon from './icons/BrandIcon.astro';
 import logoImg from '../assets/images/ss-logo.png';
 import type { Settings } from '../lib/settings';
 import { formatPhoneDisplay, ownerWhatsApp, phoneTelLink } from '../lib/settings';
@@ -118,7 +118,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
           rel="noopener"
           class="hidden items-center gap-1.5 rounded-lg bg-[#25d366] px-3 py-2 text-sm font-semibold text-white transition hover:brightness-95 lg:inline-flex"
         >
-          <WhatsappLogo size={18} weight="fill" />
+          <BrandIcon brand="whatsapp" size={18} />
           WhatsApp
         </a>
       )
@@ -277,7 +277,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
           rel="noopener"
           class="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#25d366] px-4 py-2.5 text-base font-semibold text-white transition hover:brightness-95"
         >
-          <WhatsappLogo size={20} weight="fill" /> Chat on WhatsApp
+          <BrandIcon brand="whatsapp" size={20} /> Chat on WhatsApp
         </a>
       )
     }

@@ -13,14 +13,11 @@ import {
   ArrowRight,
   Check,
   EnvelopeSimple,
-  FacebookLogo,
-  InstagramLogo,
   MapPin,
   NavigationArrow,
   Phone,
-  WhatsappLogo,
-  YoutubeLogo,
 } from '@phosphor-icons/react';
+import BrandIcon from './icons/BrandIcon.astro';
 import logoImg from '../assets/images/ss-logo.png';
 import type { Settings } from '../lib/settings';
 import { formatPhoneDisplay, ownerWhatsApp, phoneTelLink } from '../lib/settings';
@@ -61,10 +58,10 @@ const websiteLabel = websiteUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
 const footerCredit = settings.footerCredit ?? 'Powered by Kumbuild';
 const tagline = settings.tagline ?? 'Wholesale Mobile & Electrical Accessories';
 const socials = [
-  { label: 'Instagram', url: settings.instagramUrl, Icon: InstagramLogo },
-  { label: 'Facebook', url: settings.facebookUrl, Icon: FacebookLogo },
-  { label: 'YouTube', url: settings.youtubeUrl, Icon: YoutubeLogo },
-].filter((s) => !!s.url) as { label: string; url: string; Icon: typeof InstagramLogo }[];
+  { label: 'Instagram', url: settings.instagramUrl, brand: 'instagram' },
+  { label: 'Facebook', url: settings.facebookUrl, brand: 'facebook' },
+  { label: 'YouTube', url: settings.youtubeUrl, brand: 'youtube' },
+].filter((s) => !!s.url) as { label: string; url: string; brand: 'instagram' | 'facebook' | 'youtube' }[];
 ---
 
 <footer class="bg-black text-slate-300">
@@ -104,7 +101,7 @@ const socials = [
             rel="noopener"
             class="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#25d366] px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-95"
           >
-            <WhatsappLogo size={18} weight="fill" />
+            <BrandIcon brand="whatsapp" size={18} />
             Order on WhatsApp
           </a>
         )
@@ -112,7 +109,7 @@ const socials = [
       {
         socials.length > 0 && (
           <div class="mt-5 flex gap-2">
-            {socials.map(({ label, url, Icon }) => (
+            {socials.map(({ label, url, brand }) => (
               <a
                 href={url}
                 target="_blank"
@@ -120,7 +117,7 @@ const socials = [
                 aria-label={`SS Accessories on ${label}`}
                 class="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:border-white hover:text-white"
               >
-                <Icon size={20} weight="fill" />
+                <BrandIcon brand={brand} size={20} />
               </a>
             ))}
           </div>
@@ -257,7 +254,7 @@ const socials = [
         {
           ownerWa && (
             <li class="flex items-start gap-2">
-              <WhatsappLogo size={16} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+              <BrandIcon brand="whatsapp" size={16} class="mt-0.5 shrink-0" />
               <a href={`https://wa.me/${ownerWa}`} target="_blank" rel="noopener" class="font-semibold text-brand hover:underline">
                 WhatsApp: {phoneDisplay}
               </a>

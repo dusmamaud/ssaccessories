@@ -5,7 +5,8 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import { WhatsappLogo, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
+import BrandIcon from '../components/icons/BrandIcon.astro';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
 import { isAnnouncementLive, isoDate } from '../lib/offers';
 // Preload the only font file the browser needs on most pages: the latin
@@ -113,7 +114,7 @@ const showAnnouncement =
           aria-label="Chat with the shop on WhatsApp"
           class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition-transform hover:scale-105"
         >
-          <WhatsappLogo size={28} weight="fill" />
+          <BrandIcon brand="whatsapp" size={28} />
         </a>
       )
     }

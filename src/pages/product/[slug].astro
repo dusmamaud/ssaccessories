@@ -7,7 +7,7 @@ import { Picture, getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
-import { WhatsappLogo } from '@phosphor-icons/react';
+import BrandIcon from '../../components/icons/BrandIcon.astro';
 import { formatINR, formatPhoneDisplay, getSettings, ownerWhatsApp, phoneTelLink } from '../../lib/settings';
 import { effectivePrice, formatDateShort } from '../../lib/offers';
 
@@ -286,7 +286,7 @@ const waQuote = ownerWa
             rel="noopener"
             class="mt-3 flex items-center justify-center gap-2 rounded-lg border-2 border-[#25d366] px-4 py-2.5 text-center font-semibold text-[#128c4b] transition hover:bg-[#25d366]/10"
           >
-            <WhatsappLogo size={20} weight="fill" />
+            <BrandIcon brand="whatsapp" size={20} />
             Ask on WhatsApp
           </a>
         )
@@ -299,7 +299,7 @@ const waQuote = ownerWa
             rel="noopener"
             class="mt-3 flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-black transition hover:bg-brand-dark"
           >
-            <WhatsappLogo size={20} weight="fill" />
+            <BrandIcon brand="whatsapp" size={20} />
             Request a Quote
           </a>
         )

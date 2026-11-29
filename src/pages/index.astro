@@ -15,8 +15,8 @@ import {
   CurrencyInr,
   MapPin,
   Phone,
-  WhatsappLogo,
 } from '@phosphor-icons/react';
+import BrandIcon from '../components/icons/BrandIcon.astro';
 import {
   formatPhoneDisplay,
   getHomepage,
@@ -97,7 +97,6 @@ const whyCards = home.whyCards?.length ? home.whyCards : DEFAULT_WHY_CARDS;
 const howSteps = home.howSteps?.length ? home.howSteps : DEFAULT_HOW_STEPS;
 const WHY_ICONS: Record<string, typeof CurrencyInr> = {
   inr: CurrencyInr,
-  whatsapp: WhatsappLogo,
   phone: Phone,
   pin: MapPin,
 };
@@ -361,7 +360,13 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
             return (
               <div class="reveal rounded-xl border border-line bg-white p-5">
                 <p class="text-brand-ink">
-                  <Icon size={28} weight={card.icon === 'whatsapp' ? 'fill' : 'bold'} />
+                  {
+                    card.icon === 'whatsapp' ? (
+                      <BrandIcon brand="whatsapp" size={28} />
+                    ) : (
+                      <Icon size={28} weight="bold" />
+                    )
+                  }
                 </p>
                 <p class="mt-2 font-bold text-ink-black">{card.title}</p>
                 <p class="mt-1 text-sm leading-relaxed text-ink">{card.text}</p>
@@ -430,7 +435,7 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
             rel="noopener"
             class="inline-flex shrink-0 items-center gap-2 rounded-lg bg-[#25d366] px-6 py-3 font-bold text-white transition hover:brightness-95"
           >
-            <WhatsappLogo size={20} weight="fill" />
+            <BrandIcon brand="whatsapp" size={20} />
             Order on WhatsApp
           </a>
         </div>
