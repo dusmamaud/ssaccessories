@@ -12,3 +12,15 @@ footerAbout: >-
   accessories, based at Gerukabari, Bijni, Bongaigaon, Assam. Retailers can
   browse the catalogue, add products to a cart and place an order — the shop
   confirms every order on the phone.
+# Google Maps link for the footer map (owner pastes Maps Share link here).
+mapsLink: 'https://maps.google.com/maps?q=Gerukabari,+Bijni,+Bongaigaon,+Assam+783390&output=embed'
+footerTrustPoints: |
+  Wholesale only — prices are retailer (wholesale) prices
+  Payment is arranged directly with the shop
+  Every order is confirmed on the phone
+  Your cart is linked to your WhatsApp number
+footerVisitText: >-
+  Wholesale mobile & electrical accessories, Gerukabari, Bijni. Visit the
+  shop or order on WhatsApp — every order is confirmed on the phone.
+footerCredit: 'Powered by Kumbuild'
+websiteUrl: 'https://ssaccessories.in'

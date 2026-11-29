@@ -72,6 +72,11 @@ const siteSettings = defineCollection({
     address: z.string().optional(),
     email: z.string().optional(),
     footerAbout: z.string().optional(),
+    mapsLink: z.string().optional(),
+    footerTrustPoints: z.string().optional(),
+    footerVisitText: z.string().optional(),
+    footerCredit: z.string().optional(),
+    websiteUrl: z.string().optional(),
   }),
 });
 

@@ -203,6 +203,42 @@ export default config({
           defaultValue:
             'SS Accessories is a wholesale shop for mobile accessories and electrical accessories. Retailers can browse the catalogue, add products to a cart and place an order — the shop confirms every order on the phone.',
         }),
+        mapsLink: fields.text({
+          label: 'Google Maps link',
+          description:
+            'Paste the Google Maps link of the shop here — Maps app → Share → Copy link. For the EXACT shop pin: long-press the shop on the map, tap "Dropped pin", then Share → Copy link and paste it here. Any Maps link works (short link, share link or full embed link). Leave empty to keep the current area map (Gerukabari, Bijni).',
+          defaultValue:
+            'https://maps.google.com/maps?q=Gerukabari,+Bijni,+Bongaigaon,+Assam+783390&output=embed',
+        }),
+        footerTrustPoints: fields.text({
+          label: 'Footer trust points',
+          description:
+            'One point per line. Shown as a tick list in the footer brand column.',
+          multiline: true,
+          defaultValue: [
+            'Wholesale only — prices are retailer (wholesale) prices',
+            'Payment is arranged directly with the shop',
+            'Every order is confirmed on the phone',
+            'Your cart is linked to your WhatsApp number',
+          ].join('\n'),
+        }),
+        footerVisitText: fields.text({
+          label: 'Visit our shop text',
+          description: 'Text shown next to the Google Map in the footer.',
+          multiline: true,
+          defaultValue:
+            'Wholesale mobile & electrical accessories, Gerukabari, Bijni. Visit the shop or order on WhatsApp — every order is confirmed on the phone.',
+        }),
+        footerCredit: fields.text({
+          label: 'Footer credit line',
+          description: 'Second line of the footer bottom bar.',
+          defaultValue: 'Powered by Kumbuild',
+        }),
+        websiteUrl: fields.text({
+          label: 'Website address',
+          description: 'Shown as a link in the footer contact column.',
+          defaultValue: 'https://ssaccessories.in',
+        }),
       },
     }),
   },
