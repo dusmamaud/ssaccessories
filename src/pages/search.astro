@@ -37,7 +37,6 @@ const all = await Promise.all(
       wasPrice: eff.wasPrice,
       moq: p.data.moq ?? null,
       category: catName(p.data.category),
-      description: p.data.description ?? '',
       photo: thumbs.jpg,
       photoWebp: thumbs.webp,
       photoAvif: thumbs.avif,
@@ -78,14 +77,26 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
 
   {products.length > 1 && <FilterPanel brands={brands} minPrice={minPrice} maxPrice={maxPrice} />}
 
+  <!-- Only the first 24 cards are server-rendered (386 cards was 888 KB
+       of HTML). The rest render client-side from #search-data, capped
+       at 60 at a time behind "Show more" (see the page script). -->
   <div id="search-results" class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-    {products.map((p) => <ProductCard product={p} />)}
+    {products.slice(0, 24).map((p) => <ProductCard product={p} />)}
+  </div>
+  <div class="mt-6 text-center">
+    <button
+      id="search-show-more"
+      type="button"
+      class="hidden rounded-lg border border-line bg-white px-5 py-2.5 font-semibold text-ink-black transition hover:border-brand"
+    >
+      Show more results
+    </button>
   </div>
   <p id="search-empty" class="mt-8 hidden rounded-xl border border-line bg-white p-6 text-center text-ink">
     No products found. Try a different word — e.g. speaker, charger, battery.
   </p>
 
-  <script type="application/json" id="search-data" set:html={productsJson} />
+  <script type="application/json" id="search-data" set:html={productsJson}></script>
 
   <script>
     import { el } from '../lib/dom';
@@ -99,7 +110,6 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
       wasPrice: number | null;
       moq: number | null;
       category: string;
-      description: string;
       photo: string;
       photoWebp: string;
       photoAvif: string;
@@ -113,6 +123,32 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
     const form = el<HTMLFormElement>('search-form');
     const dataEl = el<HTMLScriptElement>('search-data');
     const all: SearchProduct[] = JSON.parse(dataEl.textContent ?? '[]');
+    const showMoreBtn = el<HTMLButtonElement>('search-show-more');
+
+    // Client render cap: never build more than 60 cards in one go (the
+    // old code rebuilt all 386 on every keystroke — a long task on
+    // phones). "Show more" appends the next 60.
+    const RESULT_CAP = 60;
+    let shown = 24; // the server-rendered cards already on the page
+    let lastResults: SearchProduct[] = all;
+
+    function updateShowMore(): void {
+      showMoreBtn.classList.toggle('hidden', shown >= lastResults.length);
+    }
+
+    showMoreBtn.addEventListener('click', () => {
+      const next = lastResults.slice(shown, shown + RESULT_CAP);
+      if (next.length === 0) return;
+      resultsEl.insertAdjacentHTML('beforeend', next.map(cardHtml).join(''));
+      shown += next.length;
+      updateShowMore();
+    });
+
+    // Hover-prefetch the server-rendered product links (the JS-rendered
+    // cards carry data-astro-prefetch in their markup already).
+    resultsEl.querySelectorAll('a[href^="/product/"]').forEach((a) => {
+      a.setAttribute('data-astro-prefetch', '');
+    });
 
     const esc = (s: string): string =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -134,9 +170,9 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
         : `<button type="button" disabled class="mt-3 w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500">Out of stock</button>`;
       return `
         <article class="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md" data-price="${p.price != null ? String(p.price) : ''}" data-name="${esc(p.name.toLowerCase())}" data-brand="${esc(p.brand)}" data-instock="${p.inStock ? '1' : '0'}">
-          <a href="/product/${p.slug}/" class="relative block aspect-square overflow-hidden bg-slate-100">${photo}</a>
+          <a href="/product/${p.slug}/" data-astro-prefetch class="relative block aspect-square overflow-hidden bg-slate-100">${photo}</a>
           <div class="flex flex-1 flex-col p-3">
-            <a href="/product/${p.slug}/"><h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand-ink">${esc(p.name)}</h3></a>
+            <a href="/product/${p.slug}/" data-astro-prefetch><h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand-ink">${esc(p.name)}</h3></a>
             <p class="mt-1.5 text-base font-bold text-ink-black">${price}${was}</p>
             ${moq}
             <div class="flex-1"></div>
@@ -174,14 +210,17 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
       const results = all.filter((p) => {
         if (!passesFilters(p)) return false;
         if (!query) return true;
-        const hay = `${p.name} ${p.brand} ${p.description} ${p.category}`.toLowerCase();
+        const hay = `${p.name} ${p.brand} ${p.category}`.toLowerCase();
         return query.split(/\s+/).every((w) => hay.includes(w));
       });
-      resultsEl.innerHTML = results.map(cardHtml).join('');
+      lastResults = results;
+      shown = Math.min(RESULT_CAP, results.length);
+      resultsEl.innerHTML = results.slice(0, shown).map(cardHtml).join('');
       emptyEl.classList.toggle('hidden', results.length > 0);
       countEl.textContent = query
         ? `${results.length} result${results.length === 1 ? '' : 's'} for “${q.trim()}”`
         : `${all.length} product${all.length === 1 ? '' : 's'} in the catalogue`;
+      updateShowMore();
       const url = new URL(window.location.href);
       if (query) url.searchParams.set('q', q.trim());
       else url.searchParams.delete('q');
@@ -205,12 +244,16 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
     if (initialQ) {
       input.value = initialQ;
       runSearch(initialQ);
+    } else {
+      // Plain load: the 24 server cards stay; just show the button when
+      // there is more to reveal.
+      updateShowMore();
     }
 
     let timer: number | undefined;
     input.addEventListener('input', () => {
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => runSearch(input.value), 250);
+      timer = window.setTimeout(() => runSearch(input.value), 300);
     });
     form.addEventListener('submit', (e) => {
       e.preventDefault();

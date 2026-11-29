@@ -11,6 +11,11 @@ import cloudflare from '@astrojs/cloudflare';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://ssaccessories.pages.dev',
+  // Prefetch product pages on hover (the default strategy). Only links
+  // that carry data-astro-prefetch are prefetched — prefetchAll stays
+  // OFF, so a 90-link category grid costs nothing until a link is
+  // hovered, and no grid link uses the viewport strategy.
+  prefetch: true,
   integrations: [
     // React + Markdoc are REQUIRED by Keystatic (official install guide:
     // https://keystatic.com/docs/installation-astro). The /keystatic admin

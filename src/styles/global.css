@@ -1,10 +1,29 @@
-/* Inter, self-hosted (no Google Fonts CDN). @fontsource-variable/inter ships
-   ONE variable woff2 (weight 100–900) per subset; the wght.css @font-face
-   rules use unicode-range, so the browser downloads only the latin file
-   (~48 KB) for this English-only site. font-display: swap is declared by
-   Fontsource. Family name is 'Inter Variable'. */
-@import "@fontsource-variable/inter/wght.css";
+/* Inter, self-hosted (no Google Fonts CDN). Two tiny files in /public/fonts:
+   - inter-latin.woff2 (~48 KB): the full latin subset, preloaded in <head>.
+   - inter-currency.woff2 (~8 KB): latin-ext subsetted (pyftsubset) down to
+     currency symbols U+20A0–20C0 only — the ₹ (U+20B9) in prices no longer
+     pulls in the whole 85 KB latin-ext file. Both are the variable font
+     (weight 100–900); font-display: swap. Family name stays 'Inter
+     Variable', so no other CSS changes. */
 @import "tailwindcss";
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin.woff2') format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-currency.woff2') format('woff2-variations');
+  unicode-range: U+20A0-20C0;
+}
 
 /* SS Accessories design tokens — gold accent from the real shop logo
    (white S + yellow/gold S on black). Gold #F0B400 is the primary; gold

@@ -4,13 +4,23 @@
 // Banner: bannerImage (own photo) else cover; bannerHeadline/bannerText
 // else name/description. The banner photo shows on mobile too (short
 // strip on top) — hiding it on phones was a bug.
-import { Picture } from 'astro:assets';
+//
+// Pagination: 24 products per page. Page 1 is server-rendered at
+// /category/<slug>/; page 2+ lives at ?page=n and renders client-side
+// from the embedded product data below (the site is static, so the
+// server cannot vary HTML by query string). Prev/Next + page numbers are
+// real <a href> links so crawlers can follow them; each page sets its
+// own canonical + title in the page script. Sort/filter run over the
+// WHOLE category (not just the visible page) and reset to page 1.
+
+import { Picture, getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import FilterPanel from '../../components/FilterPanel.astro';
 import { ArrowRight } from '@phosphor-icons/react';
 import { getSettings, ownerWhatsApp } from '../../lib/settings';
+import { effectivePrice } from '../../lib/offers';
 
 export async function getStaticPaths() {
   const categories = await getCollection('categories');
@@ -48,6 +58,40 @@ const brands = [...new Set(products.map((p) => p.data.brand).filter(Boolean))].s
 const priced = products.map((p) => p.data.price).filter((x): x is number => x != null);
 const minPrice = priced.length ? Math.min(...priced) : 0;
 const maxPrice = priced.length ? Math.max(...priced) : 0;
+
+// Pagination: 24 per page; only page 1 is server-rendered (keeps the HTML
+// small — Gadgets was 90 cards / 206 KB). The full list below is minimal
+// JSON (same 600px thumb URLs the search page embeds, no description —
+// it is not shown on cards and only bloats the JSON) so the page script
+// can sort/filter/page across the whole category.
+const PAGE_SIZE = 24;
+const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+const pageProducts = products.slice(0, PAGE_SIZE);
+const pageData = await Promise.all(
+  products.map(async (p) => {
+    const eff = effectivePrice(p.data, p.data.price);
+    const thumbs = p.data.photo
+      ? {
+          avif: (await getImage({ src: p.data.photo, format: 'avif', width: 600, height: 600 })).src,
+          webp: (await getImage({ src: p.data.photo, format: 'webp', width: 600, height: 600 })).src,
+          jpg: (await getImage({ src: p.data.photo, format: 'jpg', width: 600, height: 600 })).src,
+        }
+      : { avif: '', webp: '', jpg: '' };
+    return {
+      slug: p.id,
+      name: p.data.name,
+      brand: p.data.brand ?? '',
+      price: eff.price,
+      wasPrice: eff.wasPrice,
+      moq: p.data.moq ?? null,
+      photo: thumbs.jpg,
+      photoWebp: thumbs.webp,
+      photoAvif: thumbs.avif,
+      inStock: p.data.inStock,
+    };
+  }),
+);
+const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout title={seoTitle} description={seoDescription} image={category.data.cover?.src}>
@@ -151,14 +195,55 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
   {
     products.length > 0 ? (
       <>
-        <div id="category-grid" class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {products.map((p) => (
+        <div
+          id="category-grid"
+          data-category-slug={category.id}
+          data-seo-title={seoTitle}
+          class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+        >
+          {pageProducts.map((p) => (
             <ProductCard product={p} />
           ))}
         </div>
         <p id="category-empty" class="mt-8 hidden rounded-xl border border-line bg-white p-6 text-center text-ink">
           No products match these filters. Try clearing them.
         </p>
+        <!-- Pagination — server-rendered for page 1 (real links, so
+             crawlers can follow them); the page script re-renders this
+             nav whenever the page or filters change. Page 1 has no
+             ?page= param; page 2+ is ?page=n. -->
+        <nav id="category-pagination" aria-label="Category pages" class="mt-8 flex flex-wrap items-center justify-center gap-2">
+          {totalPages > 1 && (
+            <>
+              <span class="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-slate-400">
+                ← Prev
+              </span>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) =>
+                n === 1 ? (
+                  <span aria-current="page" class="rounded-lg bg-brand px-3.5 py-2 text-sm font-bold text-black">
+                    {n}
+                  </span>
+                ) : (
+                  <a
+                    href={`/category/${category.id}/?page=${n}`}
+                    data-astro-prefetch="false"
+                    class="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink-black transition hover:border-brand"
+                  >
+                    {n}
+                  </a>
+                ),
+              )}
+              <a
+                href={`/category/${category.id}/?page=2`}
+                data-astro-prefetch="false"
+                rel="next"
+                class="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-ink-black transition hover:border-brand"
+              >
+                Next →
+              </a>
+            </>
+          )}
+        </nav>
       </>
     ) : (
       <p class="mt-8 rounded-xl border border-line bg-white p-6 text-center text-ink">
@@ -167,17 +252,74 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
     )
   }
 
+  <script type="application/json" id="category-data" set:html={categoryJson}></script>
+
   <script>
-    // Sort + filters (client-side, instant — the list is small).
-    // Cards carry data-price (effective price), data-name, data-brand and
-    // data-instock. A price filter hides "Price on request" cards — they
-    // have no price to compare.
-    const select = document.getElementById('sort-select') as HTMLSelectElement | null;
+    import { formatINR } from '../../lib/cart';
+
+    // Pagination + sort + filters (client-side, instant).
+    // The script works off the embedded product data (#category-data), so
+    // sort/filter/page apply to the WHOLE category — the old version
+    // could only sort/filter the cards already in the DOM. A price filter
+    // hides "Price on request" cards — they have no price to compare.
+    interface CategoryProduct {
+      slug: string;
+      name: string;
+      brand: string;
+      price: number | null;
+      wasPrice: number | null;
+      moq: number | null;
+      photo: string;
+      photoWebp: string;
+      photoAvif: string;
+      inStock: boolean;
+    }
+
+    const PAGE_SIZE = 24;
     const grid = document.getElementById('category-grid');
     const countEl = document.getElementById('category-count');
     const emptyEl = document.getElementById('category-empty');
-    const original = grid ? Array.from(grid.children) : [];
-    const total = original.length;
+    const paginationEl = document.getElementById('category-pagination');
+    const select = document.getElementById('sort-select') as HTMLSelectElement | null;
+    const dataEl = document.getElementById('category-data') as HTMLScriptElement | null;
+    const all: CategoryProduct[] = JSON.parse(dataEl?.textContent ?? '[]');
+    const total = all.length;
+    const slug = grid?.dataset.categorySlug ?? '';
+    const seoTitle = grid?.dataset.seoTitle ?? document.title;
+
+    const esc = (s: string): string =>
+      s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    // Same card markup as ProductCard (which renders page 1 on the
+    // server), so later pages look identical. data-astro-prefetch =
+    // hover prefetch (see astro.config.mjs).
+    function cardHtml(p: CategoryProduct): string {
+      const price = p.price != null ? formatINR(p.price) : 'Price on request';
+      const was =
+        p.wasPrice != null
+          ? ` <span class="text-sm font-medium text-slate-400 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
+          : '';
+      const moq = p.moq != null ? `<p class="mt-0.5 text-xs font-medium text-ink">MOQ: ${p.moq}</p>` : '';
+      const photo = p.photo
+        ? p.photoAvif || p.photoWebp
+          ? `<picture class="block h-full w-full">${p.photoAvif ? `<source srcset="${p.photoAvif}" type="image/avif" />` : ''}${p.photoWebp ? `<source srcset="${p.photoWebp}" type="image/webp" />` : ''}<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="lazy" /></picture>`
+          : `<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="lazy" />`
+        : `<span class="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">SS</span>`;
+      const button = p.inStock
+        ? `<button type="button" data-add-to-cart data-slug="${p.slug}" data-name="${esc(p.name)}" data-price="${p.price != null ? String(p.price) : ''}" data-photo="${p.photo}" data-photo-webp="${p.photoWebp}" data-photo-avif="${p.photoAvif}" class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-dark">ADD TO CART</button>`
+        : `<button type="button" disabled class="mt-3 w-full cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-500">Out of stock</button>`;
+      return `
+        <article class="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md" data-price="${p.price != null ? String(p.price) : ''}" data-name="${esc(p.name.toLowerCase())}" data-brand="${esc(p.brand)}" data-instock="${p.inStock ? '1' : '0'}">
+          <a href="/product/${p.slug}/" data-astro-prefetch class="relative block aspect-square overflow-hidden bg-slate-100">${photo}</a>
+          <div class="flex flex-1 flex-col p-3">
+            <a href="/product/${p.slug}/" data-astro-prefetch><h3 class="line-clamp-2 min-h-10 text-sm font-medium leading-snug text-ink-black hover:text-brand-ink">${esc(p.name)}</h3></a>
+            <p class="mt-1.5 text-base font-bold text-ink-black">${price}${was}</p>
+            ${moq}
+            <div class="flex-1"></div>
+            ${button}
+          </div>
+        </article>`;
+    }
 
     const brandBoxes = Array.from(
       document.querySelectorAll<HTMLInputElement>('[data-filter-brand]'),
@@ -187,58 +329,141 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
     const stockBox = document.getElementById('filter-in-stock') as HTMLInputElement | null;
     const clearBtn = document.getElementById('filter-clear') as HTMLButtonElement | null;
 
-    function matches(el: Element): boolean {
-      const h = el as HTMLElement;
+    function isFiltering(): boolean {
+      if (brandBoxes.some((b) => b.checked)) return true;
+      if (minInput?.value || maxInput?.value) return true;
+      if (stockBox?.checked) return true;
+      return false;
+    }
+
+    function matches(p: CategoryProduct): boolean {
       const brands = brandBoxes.filter((b) => b.checked).map((b) => b.dataset.filterBrand);
-      if (brands.length > 0 && !brands.includes(h.dataset.brand ?? '')) return false;
+      if (brands.length > 0 && !brands.includes(p.brand)) return false;
       const min = minInput?.value ? Number(minInput.value) : null;
       const max = maxInput?.value ? Number(maxInput.value) : null;
       if (min != null || max != null) {
-        const price = h.dataset.price === '' || h.dataset.price == null ? null : Number(h.dataset.price);
-        if (price == null) return false;
-        if (min != null && price < min) return false;
-        if (max != null && price > max) return false;
+        if (p.price == null) return false;
+        if (min != null && p.price < min) return false;
+        if (max != null && p.price > max) return false;
       }
-      if (stockBox?.checked && h.dataset.instock !== '1') return false;
+      if (stockBox?.checked && !p.inStock) return false;
       return true;
     }
 
-    function applyAll() {
-      if (!grid) return;
-      const visible = original.filter(matches);
-      const price = (el: Element) => {
-        const v = (el as HTMLElement).dataset.price;
-        return v === '' || v == null ? Infinity : Number(v);
-      };
-      const name = (el: Element) => (el as HTMLElement).dataset.name ?? '';
+    function currentList(): CategoryProduct[] {
+      const list = all.filter(matches);
       const mode = select?.value ?? 'featured';
-      if (mode === 'price-asc') visible.sort((a, b) => price(a) - price(b));
-      else if (mode === 'price-desc') visible.sort((a, b) => price(b) - price(a));
-      else if (mode === 'name') visible.sort((a, b) => name(a).localeCompare(name(b)));
-      else visible.sort((a, b) => original.indexOf(a) - original.indexOf(b));
-      for (const item of visible) grid.appendChild(item);
-      for (const item of original) (item as HTMLElement).style.display = visible.includes(item) ? '' : 'none';
-      if (countEl) {
-        countEl.textContent =
-          visible.length === total
-            ? `${total} item${total === 1 ? '' : 's'} in this category`
-            : `${visible.length} of ${total} items match the filters`;
-      }
-      emptyEl?.classList.toggle('hidden', visible.length > 0);
+      const price = (p: CategoryProduct) => (p.price == null ? Infinity : p.price);
+      if (mode === 'price-asc') list.sort((a, b) => price(a) - price(b));
+      else if (mode === 'price-desc') list.sort((a, b) => price(b) - price(a));
+      else if (mode === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
+      // 'featured' keeps catalogue order.
+      return list;
     }
 
-    select?.addEventListener('change', applyAll);
-    brandBoxes.forEach((b) => b.addEventListener('change', applyAll));
-    minInput?.addEventListener('input', applyAll);
-    maxInput?.addEventListener('input', applyAll);
-    stockBox?.addEventListener('change', applyAll);
+    function pageFromUrl(): number {
+      const n = Number(new URLSearchParams(window.location.search).get('page'));
+      return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1;
+    }
+
+    let page = pageFromUrl();
+    let firstRender = true;
+
+    function renderPagination(totalPages: number): void {
+      if (!paginationEl) return;
+      if (totalPages <= 1) {
+        paginationEl.innerHTML = '';
+        return;
+      }
+      const base = `/category/${slug}/`;
+      const btn = (
+        n: number,
+        label: string,
+        opts: { current?: boolean; disabled?: boolean; rel?: string } = {},
+      ) => {
+        const cls =
+          'rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold transition hover:border-brand';
+        if (opts.disabled) return `<span class="${cls} text-slate-400">${label}</span>`;
+        if (opts.current)
+          return `<span aria-current="page" class="rounded-lg bg-brand px-3.5 py-2 text-sm font-bold text-black">${label}</span>`;
+        const href = n === 1 ? base : `${base}?page=${n}`;
+        const rel = opts.rel ? ` rel="${opts.rel}"` : '';
+        return `<a href="${href}" data-astro-prefetch="false"${rel} class="${cls} text-ink-black">${label}</a>`;
+      };
+      let html = btn(page - 1, '← Prev', { disabled: page <= 1, rel: 'prev' });
+      for (let n = 1; n <= totalPages; n++) html += btn(n, String(n), { current: n === page });
+      html += btn(page + 1, 'Next →', { disabled: page >= totalPages, rel: 'next' });
+      paginationEl.innerHTML = html;
+    }
+
+    // Each paginated page gets its own canonical + title (BaseLayout emits
+    // no canonical, so the page script sets it — crawlers that render JS
+    // see the per-page URL).
+    function updateSeo(): void {
+      const base = `${window.location.origin}/category/${slug}/`;
+      const canonical = page > 1 ? `${base}?page=${page}` : base;
+      let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'canonical';
+        document.head.appendChild(link);
+      }
+      link.href = canonical;
+      document.title = page > 1 ? `${seoTitle} — Page ${page}` : seoTitle;
+    }
+
+    function render(): void {
+      if (!grid) return;
+      const list = currentList();
+      const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      if (page > totalPages) page = totalPages;
+      if (page < 1) page = 1;
+      const start = (page - 1) * PAGE_SIZE;
+      const slice = list.slice(start, start + PAGE_SIZE);
+      // Page 1 with no filters is already server-rendered — keep that HTML
+      // (no flash, no wasted work). Every other view renders from data.
+      if (!(firstRender && page === 1 && !isFiltering())) {
+        grid.innerHTML = slice.map(cardHtml).join('');
+      }
+      firstRender = false;
+      if (countEl) {
+        countEl.textContent =
+          list.length === 0
+            ? `0 of ${total} items match the filters`
+            : isFiltering()
+              ? `Showing ${start + 1}–${start + slice.length} of ${list.length} matching items`
+              : `Showing ${start + 1}–${start + slice.length} of ${total} items`;
+      }
+      emptyEl?.classList.toggle('hidden', list.length > 0);
+      renderPagination(totalPages);
+      updateSeo();
+      // Hover-prefetch the product links (the server-rendered cards do not
+      // carry the attribute in their markup).
+      grid.querySelectorAll('a[href^="/product/"]').forEach((a) => {
+        a.setAttribute('data-astro-prefetch', '');
+      });
+      // Keep the address bar in sync (page 1 has no ?page= param).
+      const url = new URL(window.location.href);
+      if (page > 1) url.searchParams.set('page', String(page));
+      else url.searchParams.delete('page');
+      window.history.replaceState(null, '', url);
+    }
+
+    select?.addEventListener('change', render);
+    brandBoxes.forEach((b) => b.addEventListener('change', () => { page = 1; render(); }));
+    minInput?.addEventListener('input', () => { page = 1; render(); });
+    maxInput?.addEventListener('input', () => { page = 1; render(); });
+    stockBox?.addEventListener('change', () => { page = 1; render(); });
     clearBtn?.addEventListener('click', () => {
       brandBoxes.forEach((b) => (b.checked = false));
       if (minInput) minInput.value = '';
       if (maxInput) maxInput.value = '';
       if (stockBox) stockBox.checked = false;
       if (select) select.value = 'featured';
-      applyAll();
+      page = 1;
+      render();
     });
+
+    render();
   </script>
 </BaseLayout>

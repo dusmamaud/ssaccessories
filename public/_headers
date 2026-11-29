@@ -1,7 +1,21 @@
 /favicon.ico
   Content-Type: image/x-icon
   Cache-Control: public, max-age=86400
-/favicon.svg
-  Content-Type: image/svg+xml
 /site.webmanifest
   Content-Type: application/manifest+json
+
+# Hashed build assets (/_astro/*) are content-addressed, so they never
+# change under the same URL — cache them for a year, immutable.
+# (Keystatic admin JS lives here too; it is hashed the same way.)
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Early Hints (Cloudflare turns Link: preload headers into 103 responses)
+# for the two resources every page needs first. Only the LCP font + the
+# homepage LCP image are preloaded — nothing else.
+# NOTE: the hero image URL carries a build content-hash. If the homepage
+# hero image changes, update the hash here to match dist.
+/*
+  Link: </fonts/inter-latin.woff2>; rel=preload; as=font; type=font/woff2; crossorigin
+/
+  Link: </_astro/hero.XXZsRO5d_Z1I3qBq.avif>; rel=preload; as=image; imagesrcset="/_astro/hero.XXZsRO5d_Z1I3qBq.avif 600w, /_astro/hero.XXZsRO5d_ZyEShS.avif 1000w"; imagesizes="(max-width: 768px) 100vw, 50vw"; fetchpriority="high"
