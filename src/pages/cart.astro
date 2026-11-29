@@ -184,7 +184,11 @@ const ownerWa = ownerWhatsApp(settings);
       });
       const { priced, hasOnRequest } = cartTotal();
       lines.push('--------------------------');
-      lines.push(`Total (priced items): ${formatINR(priced)}`);
+      if (hasOnRequest && priced === 0) {
+        lines.push('Total: to be confirmed on the phone');
+      } else {
+        lines.push(`Total (priced items): ${formatINR(priced)}`);
+      }
       if (hasOnRequest) lines.push('(+ items on request — price to be confirmed)');
       lines.push('');
       lines.push(`Retailer: ${name}`);
@@ -230,7 +234,10 @@ const ownerWa = ownerWhatsApp(settings);
       }
 
       const { priced, hasOnRequest } = cartTotal();
-      totalEl.textContent = `Total: ${formatINR(priced)}`;
+      totalEl.textContent =
+        hasOnRequest && priced === 0
+          ? 'Total: to be confirmed'
+          : `Total: ${formatINR(priced)}`;
       onRequestEl.classList.toggle('hidden', !hasOnRequest);
     }
 

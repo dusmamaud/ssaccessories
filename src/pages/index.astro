@@ -41,9 +41,17 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
         Search
       </button>
     </form>
-    <p class="mt-3 text-xs text-slate-500">
-      Wholesale prices for retailers · No online payment · No shipping — orders are confirmed on the phone
-    </p>
+    <ul class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
+      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
+        Wholesale prices for retailers
+      </li>
+      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
+        No online payment
+      </li>
+      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
+        Every order confirmed on the phone
+      </li>
+    </ul>
   </section>
 
   <!-- Categories -->

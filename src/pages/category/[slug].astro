@@ -23,7 +23,7 @@ const products = allProducts.filter(
 );
 ---
 
-<BaseLayout title={`${category.data.name} — SS Accessories`}>
+<BaseLayout title={`${category.data.name} — SS Accessories`} image={category.data.cover?.src}>
   <nav aria-label="Breadcrumb" class="reveal pt-4 text-sm text-slate-500">
     <a href="/" class="hover:text-brand">Home</a>
     <span aria-hidden="true"> / </span>

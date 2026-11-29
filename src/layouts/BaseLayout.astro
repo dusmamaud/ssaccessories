@@ -10,13 +10,16 @@ import { getSettings, ownerWhatsApp } from '../lib/settings';
 export interface Props {
   title: string;
   description?: string;
+  /** Image path (e.g. a product photo) for og:image / WhatsApp previews. */
+  image?: string;
 }
 
-const { title, description } = Astro.props;
+const { title, description, image } = Astro.props;
 const settings = await getSettings();
 const ownerWa = ownerWhatsApp(settings);
 const metaDescription =
   description ?? `${settings.shopName} — ${settings.tagline ?? 'Wholesale mobile & electrical accessories'}. Browse the catalogue, add to cart and order on WhatsApp.`;
+const ogImage = image ? new URL(image, Astro.site).href : undefined;
 ---
 
 <!doctype html>
@@ -33,6 +36,15 @@ const metaDescription =
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={metaDescription} />
+    {
+      ogImage && (
+        <>
+          <meta property="og:image" content={ogImage} />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:image" content={ogImage} />
+        </>
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
