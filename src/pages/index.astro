@@ -27,8 +27,8 @@ const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a who
 ---
 
 <BaseLayout title={`${settings.shopName} — Wholesale Mobile & Electrical Accessories`}>
-  <!-- Hero — plain and clean: headline, one line, search, category links.
-       No gradients, no collage, no pills — a wholesale shop, not a poster. -->
+  <!-- Hero — plain and clean: headline, one line, search.
+       No gradients, no collage, no pills, no category links — a wholesale shop, not a poster. -->
   <section class="mt-6 sm:mt-8">
     <p class="text-xs font-bold uppercase tracking-[0.2em] text-brand-ink">
       Wholesale · {settings.address ?? 'Bijni, Assam'}
@@ -55,18 +55,6 @@ const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a who
         Search
       </button>
     </form>
-    <div class="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-      {
-        categories.map((c) => (
-          <a href={`/category/${c.id}/`} class="font-semibold text-brand-ink hover:underline">
-            {c.data.name} ({countFor(c.id)})
-          </a>
-        ))
-      }
-      <a href="/search" class="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline">
-        All products <ArrowRight size={14} weight="bold" />
-      </a>
-    </div>
   </section>
 
   <!-- Categories -->
