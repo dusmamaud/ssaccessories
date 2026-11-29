@@ -21,3 +21,4 @@ gallery:
   - '@assets/images/products/bluefire-fighter-spec.jpg'
 inStock: true
 featured: true
+newArrival: true
