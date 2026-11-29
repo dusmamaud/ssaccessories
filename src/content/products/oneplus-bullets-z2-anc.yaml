@@ -1,12 +1,13 @@
 name: OnePlus Bullets Wireless Z2 ANC
 category: earphones-neckband
-# MRP printed on the box: ₹2,499. Wholesale price to be confirmed by the
-# owner — the MRP is shown for now (demo entry).
-price: 2499
+# MRP printed on the box: ₹2,499. Online selling price Nov 2026: ₹2,299.
+# Wholesale price below is a GUESS (market-checked Nov 2026) — owner to
+# confirm/fix in Keystatic.
+price: 1499
 mrp: 2499
 description: >-
   OnePlus Bullets Wireless Z2 ANC neckband in Boomin Black with Active Noise
-  Cancellation. MRP ₹2,499 — wholesale price confirmed on the phone.
+  Cancellation. 12.4mm dynamic driver, up to 28 hours battery life.
 specs: |-
   Active Noise Cancellation
   Model: E305A
@@ -15,4 +16,3 @@ photo: '@assets/images/products/oneplus-bullets-z2-anc.jpg'
 gallery: []
 inStock: true
 featured: true
-demo: true

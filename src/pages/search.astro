@@ -7,7 +7,6 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
-import { formatINR } from '../lib/settings';
 
 const products = await getCollection('products');
 const categories = await getCollection('categories');

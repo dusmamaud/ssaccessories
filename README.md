@@ -19,7 +19,7 @@ Live: https://ssaccessories.pages.dev
 
 ## Content
 
-- Products: `src/content/products/*.yaml` (Keystatic collection) — 5 demo products at launch; the owner adds the rest in the CMS.
+- Products: `src/content/products/*.yaml` (Keystatic collection) — 5 products at launch; the owner adds the rest in the CMS.
 - Categories: `src/content/categories/*.yaml`
 - Site settings (shop name, WhatsApp number, phone, address): `src/content/site-settings.yaml` — phone/address are empty until the owner provides them.
 

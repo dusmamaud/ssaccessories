@@ -1,6 +1,7 @@
 ---
-// SS Accessories — footer: about, contact (only what the owner provided),
-// category links, Kumbuild credit.
+// SS Accessories — footer: shop intro, category links, help links,
+// ordering info. No phone/email/WhatsApp shown — the owner has not provided
+// them yet, and nothing is invented here.
 import { getCollection } from 'astro:content';
 import type { Settings } from '../lib/settings';
 
@@ -11,59 +12,108 @@ export interface Props {
 const { settings } = Astro.props;
 const categories = await getCollection('categories');
 const year = new Date().getFullYear();
-const hasContact = Boolean(settings.phone || settings.address || settings.email);
 ---
 
-<footer class="border-t border-line bg-white">
-  <div class="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3 sm:px-6">
+<footer class="bg-slate-900 text-slate-300">
+  <div class="mx-auto grid w-full max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
+    <!-- Shop -->
     <div>
-      <p class="text-base font-bold text-ink-black">{settings.shopName}</p>
-      <p class="mt-2 text-sm leading-relaxed text-ink">
+      <p class="flex items-center gap-2 text-lg font-bold text-white">
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
+          SS
+        </span>
+        {settings.shopName}
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-slate-400">
         {settings.footerAbout}
       </p>
+      <p class="mt-4 flex items-start gap-2 text-sm text-slate-300">
+        <svg viewBox="0 0 24 24" class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        Bijni, Assam
+      </p>
     </div>
+
+    <!-- Categories -->
     <div>
-      <p class="text-base font-bold text-ink-black">Categories</p>
-      <ul class="mt-2 space-y-1.5 text-sm">
+      <p class="text-sm font-bold uppercase tracking-wider text-white">Shop by category</p>
+      <ul class="mt-3 space-y-2 text-sm">
         {
           categories.map((c) => (
             <li>
-              <a href={`/category/${c.id}/`} class="text-ink transition hover:text-brand">
+              <a href={`/category/${c.id}/`} class="text-slate-300 transition hover:text-white">
                 {c.data.name}
               </a>
             </li>
           ))
         }
+        <li>
+          <a href="/search" class="font-semibold text-emerald-400 transition hover:text-emerald-300">
+            All products →
+          </a>
+        </li>
       </ul>
     </div>
+
+    <!-- Help -->
     <div>
-      <p class="text-base font-bold text-ink-black">Contact</p>
-      {
-        hasContact ? (
-          <ul class="mt-2 space-y-1.5 text-sm text-ink">
-            {settings.phone && <li>Phone: {settings.phone}</li>}
-            {settings.email && (
-              <li>
-                Email:{' '}
-                <a href={`mailto:${settings.email}`} class="hover:text-brand">
-                  {settings.email}
-                </a>
-              </li>
-            )}
-            {settings.address && <li class="whitespace-pre-line">{settings.address}</li>}
-          </ul>
-        ) : (
-          <p class="mt-2 text-sm text-ink">Bijni, Assam</p>
-        )
-      }
-      <p class="mt-4 text-sm text-ink">
-        Wholesale only — every order is confirmed on the phone. No online
-        payment, no shipping.
-      </p>
+      <p class="text-sm font-bold uppercase tracking-wider text-white">Help</p>
+      <ul class="mt-3 space-y-2 text-sm">
+        <li>
+          <a href="/#how-ordering-works" class="text-slate-300 transition hover:text-white">
+            How to order
+          </a>
+        </li>
+        <li>
+          <a href="/my-orders" class="text-slate-300 transition hover:text-white">
+            My orders
+          </a>
+        </li>
+        <li>
+          <a href="/search" class="text-slate-300 transition hover:text-white">
+            Search products
+          </a>
+        </li>
+        <li>
+          <a href="/cart" class="text-slate-300 transition hover:text-white">
+            View cart
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Ordering info -->
+    <div>
+      <p class="text-sm font-bold uppercase tracking-wider text-white">Ordering</p>
+      <ul class="mt-3 space-y-2 text-sm text-slate-300">
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-emerald-400" aria-hidden="true">✓</span>
+          Wholesale only — prices are retailer (wholesale) prices
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-emerald-400" aria-hidden="true">✓</span>
+          No online payment — payment is fully manual
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-emerald-400" aria-hidden="true">✓</span>
+          Every order is confirmed on the phone
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="font-bold text-emerald-400" aria-hidden="true">✓</span>
+          Your cart is linked to your WhatsApp number
+        </li>
+      </ul>
     </div>
   </div>
-  <div class="border-t border-line py-4 text-center text-xs text-slate-500">
-    © {year}
-    {' '}{settings.shopName} · Powered by Kumbuild
+
+  <div class="border-t border-white/10">
+    <div class="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-1 px-4 py-4 text-center text-xs text-slate-400 sm:flex-row sm:px-6 sm:text-left">
+      <p>© {year} {settings.shopName} · Bijni, Assam</p>
+      <p>
+        Wholesale Mobile &amp; Electrical Accessories · Powered by Kumbuild
+      </p>
+    </div>
   </div>
 </footer>

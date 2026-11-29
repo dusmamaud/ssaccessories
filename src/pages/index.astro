@@ -17,40 +17,56 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
 ---
 
 <BaseLayout title={`${settings.shopName} — Wholesale Mobile & Electrical Accessories`}>
-  <!-- Hero -->
-  <section class="reveal pt-4 text-center sm:pt-8">
-    <h1 class="text-3xl font-bold tracking-tight text-ink-black sm:text-4xl">
-      {settings.shopName}
-    </h1>
-    <p class="mx-auto mt-2 max-w-xl text-base text-ink">
-      {settings.tagline} — browse the catalogue, add products to your cart
-      and place an order. The shop confirms every order on the phone.
+  <!-- Hero — B2B wholesale storefront banner -->
+  <section class="reveal mt-4 overflow-hidden rounded-2xl bg-gradient-to-br from-[#064e3b] via-brand-dark to-brand px-5 py-9 text-white sm:mt-6 sm:px-8 sm:py-12">
+    <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-200">
+      Wholesale · Bijni, Assam
     </p>
-    <form action="/search" method="get" class="mx-auto mt-5 flex max-w-xl gap-2" role="search">
+    <h1 class="mt-3 max-w-2xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.15]">
+      Mobile &amp; Electrical Accessories at Wholesale Prices
+    </h1>
+    <p class="mt-3 max-w-xl text-base leading-relaxed text-emerald-100">
+      Built for retailers — browse the catalogue, add products to your cart
+      and order on WhatsApp. The shop confirms every order on the phone.
+      No online payment.
+    </p>
+    <form action="/search" method="get" class="mt-6 flex max-w-xl gap-2" role="search">
       <input
         type="search"
         name="q"
-        placeholder="Search products… e.g. speaker, charger"
+        placeholder="Search products… e.g. speaker, charger, battery"
         aria-label="Search products"
-        class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+        class="min-w-0 flex-1 rounded-lg border-0 bg-white px-4 py-3 text-ink-black outline-none focus:ring-2 focus:ring-white/70"
       />
       <button
         type="submit"
-        class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-white transition hover:bg-brand-dark"
+        class="shrink-0 rounded-lg bg-white px-5 py-3 font-bold text-emerald-900 transition hover:bg-emerald-100"
       >
         Search
       </button>
     </form>
-    <ul class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold">
-      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
-        Wholesale prices for retailers
-      </li>
-      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
-        No online payment
-      </li>
-      <li class="rounded-full border border-brand-border bg-brand-light px-3 py-1 text-brand-dark">
-        Every order confirmed on the phone
-      </li>
+    <div class="mt-6 flex flex-wrap gap-2">
+      {
+        categories.map((c) => (
+          <a
+            href={`/category/${c.id}/`}
+            class="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+          >
+            {c.data.name} · {countFor(c.id)}
+          </a>
+        ))
+      }
+      <a
+        href="/search"
+        class="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20"
+      >
+        All products →
+      </a>
+    </div>
+    <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/15 pt-5 text-sm font-medium text-emerald-100">
+      <li>✓ Wholesale prices for retailers</li>
+      <li>✓ No online payment</li>
+      <li>✓ Every order confirmed on the phone</li>
     </ul>
   </section>
 
@@ -108,7 +124,7 @@ const countFor = (slug: string) => published.filter((p) => p.data.category === s
   }
 
   <!-- How ordering works -->
-  <section class="mt-12 rounded-xl border border-line bg-white p-6">
+  <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-white p-6">
     <h2 class="reveal text-xl font-bold text-ink-black">How ordering works</h2>
     <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
       <li class="reveal">

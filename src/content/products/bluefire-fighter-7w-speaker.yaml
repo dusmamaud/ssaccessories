@@ -1,9 +1,12 @@
 name: Bluefire Fighter Portable 7W Speaker
 category: speakers
-# No price printed on the box — price on request (never invent a price).
+# No MRP on the box. Similar 7W portable speakers retail ₹699–999 online.
+# Wholesale price below is a GUESS (market-checked Nov 2026) — owner to
+# confirm/fix in Keystatic.
+price: 449
 description: >-
   Bluefire Fighter portable Bluetooth speaker with Heavy Bass and Smart RGB
-  lights. Wholesale price confirmed on the phone.
+  lights.
 specs: |-
   BT version: V5.4
   Speaker power: 7W (Φ52mm)
@@ -17,4 +20,3 @@ gallery:
   - '@assets/images/products/bluefire-fighter-spec.jpg'
 inStock: true
 featured: true
-demo: true

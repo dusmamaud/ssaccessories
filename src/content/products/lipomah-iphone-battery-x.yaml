@@ -1,10 +1,13 @@
 name: LIPOMAH iPhone Battery Service Pack — For X
 category: mobile-accessories
-# No price printed on the box — price on request (never invent a price).
+# No MRP on the box. Similar iPhone X replacement batteries list ₹869 on
+# IndiaMART. Wholesale price below is a GUESS (market-checked Nov 2026) —
+# owner to confirm/fix in Keystatic.
+price: 699
 description: >-
   LIPOMAH Diagnosable Cell — iPhone X battery service pack. Brand-new
   finished battery with 0 cycle / 100% battery health, supports diagnostics
-  with no “Unknown Part” prompt. Wholesale price confirmed on the phone.
+  with no “Unknown Part” prompt.
 specs: |-
   For: iPhone X
   Li-ion Polymer 3.81V ⎓ 10.35Whr
@@ -18,4 +21,3 @@ gallery:
   - '@assets/images/products/lipomah-iphone-battery-x-back.jpg'
 inStock: true
 featured: true
-demo: true

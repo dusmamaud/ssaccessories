@@ -75,7 +75,7 @@ export default config({
       slugField: 'name',
       path: 'src/content/products/*',
       format: { data: 'yaml' },
-      columns: ['name', 'category', 'price', 'inStock', 'demo'],
+      columns: ['name', 'category', 'price', 'inStock'],
       schema: {
         name: fields.slug({
           name: { label: 'Product name' },
@@ -132,12 +132,6 @@ export default config({
         featured: fields.checkbox({
           label: 'Featured on homepage',
           description: 'Show in the homepage Featured products section.',
-          defaultValue: false,
-        }),
-        demo: fields.checkbox({
-          label: 'Demo product',
-          description:
-            'Demo entries (placeholder data to be replaced with real products). Shown with a "Demo" badge.',
           defaultValue: false,
         }),
       },

@@ -48,7 +48,6 @@ const products = defineCollection({
       gallery: z.array(image()).optional().default([]),
       inStock: z.boolean().default(true),
       featured: z.boolean().default(false),
-      demo: z.boolean().default(false),
     }),
 });
 
