@@ -182,6 +182,11 @@ export default config({
           label: 'Shop phone',
           description: 'Shown in the header/footer. Leave empty until provided.',
         }),
+        phone2: fields.text({
+          label: 'Second shop phone (optional)',
+          description:
+            'Shown in the footer contact list. Leave empty if there is no second number.',
+        }),
         address: fields.text({
           label: 'Shop address',
           description: 'Shown in the footer. Leave empty until provided.',

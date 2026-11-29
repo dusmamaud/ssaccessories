@@ -68,6 +68,7 @@ const siteSettings = defineCollection({
     tagline: z.string().optional(),
     whatsappNumber: z.string().optional(),
     phone: z.string().optional(),
+    phone2: z.string().optional(),
     address: z.string().optional(),
     email: z.string().optional(),
     footerAbout: z.string().optional(),
