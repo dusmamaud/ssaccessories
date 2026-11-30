@@ -1,6 +1,11 @@
 name: PRO2ANCCOPY AirPods
 category: airpods-airbuds
-price: 165
+price: 195
 description: PRO2ANCCOPY AirPods.
-photo: '@assets/images/products/ssa-107-pro2anccopy-airpods/photo-1.jpg'
+photo: '@assets/images/products/ssa-107-pro2anccopy-airpods/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
