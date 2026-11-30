@@ -1,7 +1,14 @@
 name: Oppo Vivo Mi 85W Fast Charger With TC Cable
 category: chargers
-brand: Oppo
 price: 180
+moq: 10
 description: Oppo Vivo Mi 85W Fast Charger With TC Cable. 1 Year Warranty.
-photo: '@assets/images/products/ssa-014-oppo-vivo-mi-85w-fast-charger-with-tc-cable/photo-1.jpg'
+photo: >-
+  @assets/images/products/ssa-014-oppo-vivo-mi-85w-fast-charger-with-tc-cable/photo.webp
+gallery: []
 inStock: true
+featured: false
+brand: Oppo,vivo,oneplus,mi,realme
+newArrival: false
+bestSeller: false
+priceSlabs: []
