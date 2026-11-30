@@ -146,7 +146,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
         Sign up
       </a>
     </span>
-    <span data-auth-in class="hidden items-center gap-1 max-lg:hidden lg:flex">
+    <span data-auth-in class="hidden items-center gap-1 max-lg:hidden">
       <a
         href="/my-orders"
         aria-label="My orders"
@@ -400,8 +400,17 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
   const authNameEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-name]'));
   onAuthChange((user, profile) => {
     const signedIn = !!user;
-    authOutEls.forEach((el) => el.classList.toggle('hidden', signedIn));
-    authInEls.forEach((el) => el.classList.toggle('hidden', !signedIn));
+    // NOTE: toggling `hidden` alone is not enough on desktop — the
+    // responsive `lg:flex` utility beats `hidden` in the cascade, so both
+    // states used to show at once. Toggle `lg:flex` too.
+    authOutEls.forEach((el) => {
+      el.classList.toggle('hidden', signedIn);
+      el.classList.toggle('lg:flex', !signedIn);
+    });
+    authInEls.forEach((el) => {
+      el.classList.toggle('hidden', !signedIn);
+      el.classList.toggle('lg:flex', signedIn);
+    });
     if (signedIn) {
       const name = (profile?.name || user.displayName || user.email || 'My account').split(' ')[0];
       authNameEls.forEach((el) => {

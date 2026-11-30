@@ -240,16 +240,17 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
   {
     home.showFeatured !== false && featured.length > 0 && (
       <section class="mt-10">
-        <div class="flex items-end justify-between gap-4">
-          <h2 class="reveal text-xl font-bold text-ink-black">Featured products</h2>
-          <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+        <div class="relative">
+          <h2 class="reveal text-center text-xl font-bold text-ink-black sm:text-2xl">Featured products</h2>
+          <div class="mx-auto mt-2.5 h-px w-[213px] bg-ink-black" aria-hidden="true"></div>
+          <a href="/search" class="reveal absolute right-0 top-0.5 inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
             View all <ArrowRight size={14} weight="bold" />
           </a>
         </div>
-        <p class="reveal mt-1 text-sm text-slate-500">
+        <p class="reveal mt-3 text-center text-sm text-slate-500">
           Wholesale prices for retailers.
         </p>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {featured.map((p) => (
             <ProductCard product={p} />
           ))}
@@ -262,14 +263,15 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
   {
     home.showNewArrivals !== false && newArrivals.length > 0 && (
       <section class="mt-10">
-        <div class="flex items-end justify-between gap-4">
-          <h2 class="reveal text-xl font-bold text-ink-black">New arrivals</h2>
-          <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+        <div class="relative">
+          <h2 class="reveal text-center text-xl font-bold text-ink-black sm:text-2xl">New arrivals</h2>
+          <div class="mx-auto mt-2.5 h-px w-[213px] bg-ink-black" aria-hidden="true"></div>
+          <a href="/search" class="reveal absolute right-0 top-0.5 inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
             View all <ArrowRight size={14} weight="bold" />
           </a>
         </div>
-        <p class="reveal mt-1 text-sm text-slate-500">Fresh stock, just arrived.</p>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <p class="reveal mt-3 text-center text-sm text-slate-500">Fresh stock, just arrived.</p>
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {newArrivals.map((p) => (
             <ProductCard product={p} />
           ))}
@@ -282,16 +284,17 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
   {
     home.showBestSellers !== false && bestSellers.length > 0 && (
       <section class="mt-10">
-        <div class="flex items-end justify-between gap-4">
-          <h2 class="reveal text-xl font-bold text-ink-black">Best sellers</h2>
-          <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
+        <div class="relative">
+          <h2 class="reveal text-center text-xl font-bold text-ink-black sm:text-2xl">Best sellers</h2>
+          <div class="mx-auto mt-2.5 h-px w-[213px] bg-ink-black" aria-hidden="true"></div>
+          <a href="/search" class="reveal absolute right-0 top-0.5 inline-flex items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
             View all <ArrowRight size={14} weight="bold" />
           </a>
         </div>
-        <p class="reveal mt-1 text-sm text-slate-500">
+        <p class="reveal mt-3 text-center text-sm text-slate-500">
           The products retailers order most.
         </p>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {bestSellers.map((p) => (
             <ProductCard product={p} />
           ))}
