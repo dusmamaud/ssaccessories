@@ -1,6 +1,11 @@
 name: Airpodcolour AirPods
 category: airpods-airbuds
-price: 124
+price: 180
 description: Airpodcolour AirPods.
-photo: '@assets/images/products/ssa-105-airpodcolour-airpods/photo-1.jpg'
+photo: '@assets/images/products/ssa-105-airpodcolour-airpods/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
