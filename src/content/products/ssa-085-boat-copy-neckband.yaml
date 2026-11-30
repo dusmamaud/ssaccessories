@@ -1,7 +1,12 @@
 name: boAt Copy Neckband
 category: bluetooth-neckband-headphones
-brand: boAt
-price: 115
+price: 165
 description: boAt Copy Neckband.
-photo: '@assets/images/products/ssa-085-boat-copy-neckband/photo-1.jpg'
+photo: '@assets/images/products/ssa-085-boat-copy-neckband/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+brand: boAt
+newArrival: false
+bestSeller: false
+priceSlabs: []
