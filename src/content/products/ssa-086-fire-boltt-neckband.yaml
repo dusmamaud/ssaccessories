@@ -1,7 +1,12 @@
 name: Fire-Boltt Neckband
 category: bluetooth-neckband-headphones
-brand: Fire-Boltt
-price: 120
+price: 170
 description: Fire-Boltt Neckband.
-photo: '@assets/images/products/ssa-086-fire-boltt-neckband/photo-1.jpg'
+photo: '@assets/images/products/ssa-086-fire-boltt-neckband/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+brand: Fire-Boltt
+newArrival: false
+bestSeller: false
+priceSlabs: []
