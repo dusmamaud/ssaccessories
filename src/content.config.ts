@@ -21,6 +21,21 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+// Keystatic writes an empty number field as YAML `.nan` (NaN). A bare
+// z.number() rejects NaN, so ONE cleared field used to fail the whole
+// build (and block every deploy). Coerce NaN to "absent" for optional
+// numbers instead — an empty MRP/MOQ/price simply means "not set".
+const optionalNumber = () =>
+  z.preprocess(
+    (v) => (typeof v === 'number' && Number.isNaN(v) ? undefined : v),
+    z.number().optional(),
+  );
+const optionalInt = () =>
+  z.preprocess(
+    (v) => (typeof v === 'number' && Number.isNaN(v) ? undefined : v),
+    z.number().int().optional(),
+  );
+
 const categories = defineCollection({
   loader: glob({ pattern: '**/*.yaml', base: './src/content/categories' }),
   schema: ({ image }) =>
@@ -44,9 +59,9 @@ const products = defineCollection({
       name: z.string(),
       slug: z.string().optional(),
       category: z.string(),
-      price: z.number().optional(),
-      mrp: z.number().optional(),
-      moq: z.number().int().optional(),
+      price: optionalNumber(),
+      mrp: optionalNumber(),
+      moq: optionalInt(),
       description: z.string().optional(),
       specs: z.string().optional(),
       photo: image().optional(),
@@ -56,12 +71,26 @@ const products = defineCollection({
       brand: z.string().optional(),
       newArrival: z.boolean().default(false),
       bestSeller: z.boolean().default(false),
-      offerPrice: z.number().optional(),
+      offerPrice: optionalNumber(),
       offerEndsOn: z.coerce.date().optional(),
       priceSlabs: z
-        .array(z.object({ minQty: z.number().int(), price: z.number() }))
-        .optional()
-        .default([]),
+        .preprocess(
+          // Drop any slab whose qty/price is NaN (cleared Keystatic field).
+          (v) =>
+            Array.isArray(v)
+              ? v.filter(
+                  (s) =>
+                    s &&
+                    typeof s === 'object' &&
+                    Number.isFinite((s as { minQty?: unknown }).minQty) &&
+                    Number.isFinite((s as { price?: unknown }).price),
+                )
+              : v,
+          z
+            .array(z.object({ minQty: z.number().int(), price: z.number() }))
+            .optional()
+            .default([]),
+        ),
     }),
 });
 
