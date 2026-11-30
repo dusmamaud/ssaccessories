@@ -1,6 +1,11 @@
 name: Car Charger Metal
 category: aux-charging-cables
-price: 95
+price: 120
 description: Car Charger Metal.
-photo: '@assets/images/products/ssa-200-car-charger-metal/photo-1.jpg'
+photo: '@assets/images/products/ssa-200-car-charger-metal/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
