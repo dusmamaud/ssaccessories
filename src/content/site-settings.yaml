@@ -1,29 +1,29 @@
 shopName: SS Accessories
 tagline: Wholesale Mobile & Electrical Accessories
-# Contact details provided by the shop owner (Dus, 2026-11-29).
 whatsappNumber: '918089569299'
 phone: '8089569299'
-# Second shop number (user-supplied, 2026-11-29).
 phone2: '9954319272'
-address: 'Gerukabari, Bijni, Bongaigaon, Assam 783390'
-email: 'info@ssaccessories.in'
+address: Gerukabari, Bijni, Bongaigaon, Assam 783390
+email: info@ssaccessories.in
 footerAbout: >-
   SS Accessories is a wholesale shop for mobile accessories and electrical
   accessories, based at Gerukabari, Bijni, Bongaigaon, Assam. Retailers can
   browse the catalogue, add products to a cart and place an order — the shop
   confirms every order on the phone.
-# Google Maps link for the footer map (owner pastes Maps Share link here).
-mapsLink: 'https://maps.google.com/maps?q=Gerukabari,+Bijni,+Bongaigaon,+Assam+783390&output=embed'
+mapsLink: >-
+  https://maps.google.com/maps?q=Gerukabari,+Bijni,+Bongaigaon,+Assam+783390&output=embed
 footerTrustPoints: |
   Wholesale only — prices are retailer (wholesale) prices
   Payment is arranged directly with the shop
   Every order is confirmed on the phone
   Your cart is linked to your WhatsApp number
 footerVisitText: >-
-  Wholesale mobile & electrical accessories, Gerukabari, Bijni. Visit the
-  shop or order on WhatsApp — every order is confirmed on the phone.
-footerCredit: 'Powered by Kumbuild'
-websiteUrl: 'https://ssaccessories.in'
-announcementText: 'Wholesale only — for retailers. Browse the catalogue and order on WhatsApp.'
-announcementLink: '/search'
+  Wholesale mobile & electrical accessories, Gerukabari, Bijni. Visit the shop
+  or order on WhatsApp — every order is confirmed on the phone.
+footerCredit: Powered by Kumbuild
+websiteUrl: https://ssaccessories.in
+announcementText: Wholesale only — for retailers. Browse the catalogue and order on WhatsApp.
+announcementLink: /search
 announcementEnabled: true
+shopPhotos: []
+instagramUrl: https://www.instagram.com/ss_accessories_wholesale_
