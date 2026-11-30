@@ -1,7 +1,12 @@
 name: Apple Wireless Charger
 category: chargers
-brand: Apple
-price: 210
+price: 650
 description: Apple Wireless Charger.
-photo: '@assets/images/products/ssa-031-apple-wireless-charger/photo-1.jpg'
+photo: '@assets/images/products/ssa-031-apple-wireless-charger/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+brand: Apple
+newArrival: false
+bestSeller: false
+priceSlabs: []
