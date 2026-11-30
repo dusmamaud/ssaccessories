@@ -1,7 +1,13 @@
 name: 45W Mi Oppo Vivo Charger With TC Cable
 category: chargers
-brand: Mi
-price: 105
+price: 115
+moq: 10
 description: 45W Mi Oppo Vivo Charger With TC Cable. 1 Year Warranty.
-photo: '@assets/images/products/ssa-013-45w-mi-oppo-vivo-charger-with-tc-cable/photo-1.jpg'
+photo: >-
+  @assets/images/products/ssa-013-45w-mi-oppo-vivo-charger-with-tc-cable/photo.webp
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
