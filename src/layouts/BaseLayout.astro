@@ -18,9 +18,15 @@ export interface Props {
   description?: string;
   /** Image path (e.g. a product photo) for og:image / WhatsApp previews. */
   image?: string;
+  /**
+   * Preload for the page's LCP image (product pages): AVIF/WebP/JPG
+   * srcsets + sizes. Descriptors MUST match the rendered <Picture>'s
+   * srcset, or the browser fetches the image twice.
+   */
+  preloadImage?: { avifSrcset?: string; webpSrcset?: string; jpgSrcset?: string; sizes: string };
 }
 
-const { title, description, image } = Astro.props;
+const { title, description, image, preloadImage } = Astro.props;
 const settings = await getSettings();
 const ownerWa = ownerWhatsApp(settings);
 const metaDescription =
@@ -45,6 +51,21 @@ const showAnnouncement =
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    {
+      preloadImage?.avifSrcset && (
+        <link rel="preload" as="image" type="image/avif" imagesrcset={preloadImage.avifSrcset} imagesizes={preloadImage.sizes} fetchpriority="high" />
+      )
+    }
+    {
+      preloadImage?.webpSrcset && (
+        <link rel="preload" as="image" type="image/webp" imagesrcset={preloadImage.webpSrcset} imagesizes={preloadImage.sizes} fetchpriority="high" />
+      )
+    }
+    {
+      preloadImage?.jpgSrcset && (
+        <link rel="preload" as="image" type="image/jpeg" imagesrcset={preloadImage.jpgSrcset} imagesizes={preloadImage.sizes} fetchpriority="high" />
+      )
+    }
     <title>{title}</title>
     <meta name="description" content={metaDescription} />
     <meta property="og:type" content="website" />

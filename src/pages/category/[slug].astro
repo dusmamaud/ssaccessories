@@ -75,8 +75,11 @@ const pageData = await Promise.all(
           avif: (await getImage({ src: p.data.photo, format: 'avif', width: 600, height: 600 })).src,
           webp: (await getImage({ src: p.data.photo, format: 'webp', width: 600, height: 600 })).src,
           jpg: (await getImage({ src: p.data.photo, format: 'jpg', width: 600, height: 600 })).src,
+          avif300: (await getImage({ src: p.data.photo, format: 'avif', width: 300, height: 300 })).src,
+          webp300: (await getImage({ src: p.data.photo, format: 'webp', width: 300, height: 300 })).src,
+          jpg300: (await getImage({ src: p.data.photo, format: 'jpg', width: 300, height: 300 })).src,
         }
-      : { avif: '', webp: '', jpg: '' };
+      : { avif: '', webp: '', jpg: '', avif300: '', webp300: '', jpg300: '' };
     return {
       slug: p.id,
       name: p.data.name,
@@ -87,6 +90,9 @@ const pageData = await Promise.all(
       photo: thumbs.jpg,
       photoWebp: thumbs.webp,
       photoAvif: thumbs.avif,
+      photo300: thumbs.jpg300,
+      photoWebp300: thumbs.webp300,
+      photoAvif300: thumbs.avif300,
       inStock: p.data.inStock,
     };
   }),
@@ -272,8 +278,15 @@ const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
       photo: string;
       photoWebp: string;
       photoAvif: string;
+      photo300: string;
+      photoWebp300: string;
+      photoAvif300: string;
       inStock: boolean;
     }
+
+    // Same sizes as <ProductCard> so the browser picks the 300w file on
+    // phones (~160px cards) instead of the 600px one.
+    const CARD_SIZES = '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw';
 
     const PAGE_SIZE = 24;
     const grid = document.getElementById('category-grid');
@@ -292,18 +305,22 @@ const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
 
     // Same card markup as ProductCard (which renders page 1 on the
     // server), so later pages look identical. data-astro-prefetch =
-    // hover prefetch (see astro.config.mjs).
-    function cardHtml(p: CategoryProduct): string {
+    // hover prefetch (see astro.config.mjs). `i` is the index inside the
+    // rendered slice (Array.map passes it): the first ~12 cards of a
+    // page/filter are on screen right away, so their images load eagerly
+    // instead of waiting for a scroll event. The rest stay lazy.
+    function cardHtml(p: CategoryProduct, i = 0): string {
       const price = p.price != null ? formatINR(p.price) : 'Price on request';
       const was =
         p.wasPrice != null
           ? ` <span class="text-sm font-medium text-slate-400 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
           : '';
       const moq = p.moq != null ? `<p class="mt-0.5 text-xs font-medium text-ink">MOQ: ${p.moq}</p>` : '';
+      const loading = i < 12 ? 'eager' : 'lazy';
       const photo = p.photo
         ? p.photoAvif || p.photoWebp
-          ? `<picture class="block h-full w-full">${p.photoAvif ? `<source srcset="${p.photoAvif}" type="image/avif" />` : ''}${p.photoWebp ? `<source srcset="${p.photoWebp}" type="image/webp" />` : ''}<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="lazy" /></picture>`
-          : `<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="lazy" />`
+          ? `<picture class="block h-full w-full">${p.photoAvif ? `<source srcset="${p.photoAvif300 || p.photoAvif} 300w, ${p.photoAvif} 600w" sizes="${CARD_SIZES}" type="image/avif" />` : ''}${p.photoWebp ? `<source srcset="${p.photoWebp300 || p.photoWebp} 300w, ${p.photoWebp} 600w" sizes="${CARD_SIZES}" type="image/webp" />` : ''}<img src="${p.photo}" srcset="${p.photo300 || p.photo} 300w, ${p.photo} 600w" sizes="${CARD_SIZES}" width="600" height="600" alt="${esc(p.name)}" class="h-full w-full object-cover" loading="${loading}" /></picture>`
+          : `<img src="${p.photo}" alt="${esc(p.name)}" class="h-full w-full object-cover" width="600" height="600" loading="${loading}" />`
         : `<span class="flex h-full w-full items-center justify-center text-3xl font-bold text-slate-300">SS</span>`;
       const button = p.inStock
         ? `<button type="button" data-add-to-cart data-slug="${p.slug}" data-name="${esc(p.name)}" data-price="${p.price != null ? String(p.price) : ''}" data-photo="${p.photo}" data-photo-webp="${p.photoWebp}" data-photo-avif="${p.photoAvif}" class="mt-3 w-full rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-brand-dark">ADD TO CART</button>`

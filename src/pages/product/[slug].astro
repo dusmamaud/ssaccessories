@@ -53,6 +53,20 @@ const swapData = await Promise.all(
     };
   }),
 );
+// Preload for the LCP main image: the SAME getImage call the gallery
+// <Picture> below makes (same width/height/widths/format), so the
+// preload fetches exactly the file the <Picture> renders — a preload
+// built from any other transform (e.g. swapData's 900x900 getImage,
+// which resizes by width only) is a DIFFERENT file and the browser
+// would download the image twice.
+const preloadImage = gallery[0]
+  ? {
+      avifSrcset: (await getImage({ src: gallery[0], format: 'avif', width: 900, height: 900, widths: [600, 900] })).srcSet.attribute,
+      webpSrcset: (await getImage({ src: gallery[0], format: 'webp', width: 900, height: 900, widths: [600, 900] })).srcSet.attribute,
+      jpgSrcset: (await getImage({ src: gallery[0], format: 'jpg', width: 900, height: 900, widths: [600, 900] })).srcSet.attribute,
+      sizes: '(max-width: 768px) 100vw, 50vw',
+    }
+  : undefined;
 // Small 200px thumb URLs for the cart (ADD TO CART stores these).
 const thumbUrls = p.photo
   ? {
@@ -81,7 +95,7 @@ const waQuote = ownerWa
   : '';
 ---
 
-<BaseLayout title={`${p.name} — SS Accessories`} description={p.description} image={p.photo?.src}>
+<BaseLayout title={`${p.name} — SS Accessories`} description={p.description} image={p.photo?.src} preloadImage={preloadImage}>
   <nav aria-label="Breadcrumb" class="reveal pt-4 text-sm text-slate-500">
     <a href="/" class="hover:text-brand-ink">Home</a>
     <span aria-hidden="true"> / </span>
@@ -99,8 +113,10 @@ const waQuote = ownerWa
   </nav>
 
   <div class="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
-    <!-- Gallery -->
-    <div class="reveal">
+    <!-- Gallery — NO .reveal here on purpose: the main photo is the LCP
+         element and must be visible the moment it loads, not after a
+         0.45s fade. (Headings/sections below keep their reveal.) -->
+    <div>
       <div class="overflow-hidden rounded-xl border border-line bg-white">
         {
           gallery[0] ? (
