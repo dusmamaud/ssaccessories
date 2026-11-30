@@ -1,0 +1,13 @@
+name: '60W POWER CHARGER '
+category: chargers
+price: 120
+moq: 10
+description: 60W POWER CHARGER
+photo: '@assets/images/products/60-w-power-charger/photo.jpg'
+gallery: []
+inStock: true
+featured: false
+brand: VIVO,REALME,OPPO,SAMSUNG,MI
+newArrival: false
+bestSeller: true
+priceSlabs: []
