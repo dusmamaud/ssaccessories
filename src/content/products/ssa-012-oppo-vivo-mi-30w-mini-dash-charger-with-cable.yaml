@@ -1,7 +1,14 @@
 name: Oppo Vivo Mi 30W Mini Dash Charger With Cable
 category: chargers
-brand: Oppo
 price: 90
+moq: 10
 description: Oppo Vivo Mi 30W Mini Dash Charger With Cable. 1 Year Warranty.
-photo: '@assets/images/products/ssa-012-oppo-vivo-mi-30w-mini-dash-charger-with-cable/photo-1.jpg'
+photo: >-
+  @assets/images/products/ssa-012-oppo-vivo-mi-30w-mini-dash-charger-with-cable/photo.jpg
+gallery: []
 inStock: true
+featured: false
+brand: Oppo
+newArrival: false
+bestSeller: false
+priceSlabs: []
