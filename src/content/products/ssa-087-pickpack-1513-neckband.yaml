@@ -1,6 +1,11 @@
 name: Pickpack 1513 Neckband
 category: bluetooth-neckband-headphones
-price: 125
+price: 145
 description: Pickpack 1513 Neckband.
-photo: '@assets/images/products/ssa-087-pickpack-1513-neckband/photo-1.jpg'
+photo: '@assets/images/products/ssa-087-pickpack-1513-neckband/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
