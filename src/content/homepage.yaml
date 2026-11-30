@@ -1,10 +1,8 @@
-# SS Accessories — homepage content (Keystatic "Homepage" singleton).
-# Everything the owner can change without touching code.
-heroImage: '@assets/images/homepage/hero.jpg'
+heroImage: '@assets/images/homepage/heroImage.jpeg'
 heroTitle: Mobile & Electrical Accessories at Wholesale Prices
 heroSubtitle: >-
-  For retailers — browse the catalogue, fill your cart, and order on
-  WhatsApp. Every order is confirmed on the phone.
+  For retailers — browse the catalogue, fill your cart, and order on WhatsApp.
+  Every order is confirmed on the phone.
 heroButtonText: Browse all products
 heroButtonLink: /search
 heroEnabled: true
@@ -18,22 +16,26 @@ whyTitle: Why SS Accessories
 whyCards:
   - icon: inr
     title: Wholesale retailer pricing
-    text: Prices on this catalogue are retailer (wholesale) prices, not retail prices.
+    text: >-
+      Prices on this catalogue are retailer (wholesale) prices, not retail
+      prices.
   - icon: whatsapp
     title: Order on WhatsApp
     text: Add to cart and send your order on WhatsApp — no account needed.
   - icon: phone
     title: Confirmed on the phone
-    text: The shop calls you, verifies what you want, and confirms the order manually.
+    text: >-
+      The shop calls you, verifies what you want, and confirms the order
+      manually.
   - icon: pin
     title: Visit the shop
-    text: 'Gerukabari, Bijni, Bongaigaon, Assam 783390'
+    text: Gerukabari, Bijni, Bongaigaon, Assam 783390
 howTitle: How ordering works
 howSteps:
   - title: Browse & add to cart
     text: >-
-      Pick products from the catalogue and add them to your cart — your
-      WhatsApp number links the cart to you.
+      Pick products from the catalogue and add them to your cart — your WhatsApp
+      number links the cart to you.
   - title: Place your order
     text: >-
       Enter your name and WhatsApp number. The order goes to the shop on
@@ -44,5 +46,5 @@ howSteps:
       manually. Payment is fully manual.
 ctaHeading: Placing a bulk order? Send it on WhatsApp.
 ctaText: >-
-  Pick products from the catalogue, fill your cart, and send your order
-  straight to the shop on WhatsApp.
+  Pick products from the catalogue, fill your cart, and send your order straight
+  to the shop on WhatsApp.
