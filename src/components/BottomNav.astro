@@ -1,0 +1,56 @@
+---
+// SS Accessories — mobile bottom navigation (Home / Shop / Order / Cart).
+// Mobile only (below the sm breakpoint); desktop keeps the header nav.
+// Active tab = current page; the cart badge reuses the global
+// [data-cart-count] wiring in BaseLayout, so it updates with the cart.
+import {
+  ClipboardText,
+  House,
+  ShoppingCart,
+  Storefront,
+} from '@phosphor-icons/react';
+
+const currentPath = Astro.url.pathname;
+const isCurrent = (href: string) =>
+  href === '/' ? currentPath === '/' : currentPath.startsWith(href);
+const isShop = currentPath.startsWith('/search') || currentPath.startsWith('/category/') || currentPath.startsWith('/product/');
+
+const items = [
+  { label: 'Home', href: '/', icon: House, active: isCurrent('/') },
+  { label: 'Shop', href: '/search', icon: Storefront, active: isShop },
+  { label: 'Order', href: '/my-orders', icon: ClipboardText, active: isCurrent('/my-orders') },
+  { label: 'Cart', href: '/cart', icon: ShoppingCart, active: isCurrent('/cart'), badge: true },
+];
+---
+
+<nav
+  aria-label="Primary"
+  class="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_12px_rgba(0,0,0,0.08)] sm:hidden"
+>
+  <div class="grid grid-cols-4">
+    {
+      items.map((item) => (
+        <a
+          href={item.href}
+          aria-current={item.active ? 'page' : undefined}
+          class={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] leading-none ${
+            item.active ? 'font-bold text-brand-ink' : 'font-medium text-slate-500'
+          }`}
+        >
+          <span class="relative">
+            <item.icon size={22} weight={item.active ? 'fill' : 'regular'} />
+            {item.badge && (
+              <span
+                data-cart-count
+                class="absolute -right-2.5 -top-1.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-black"
+              >
+                0
+              </span>
+            )}
+          </span>
+          {item.label}
+        </a>
+      ))
+    }
+  </div>
+</nav>

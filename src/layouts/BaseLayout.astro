@@ -5,6 +5,7 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import BottomNav from '../components/BottomNav.astro';
 import { X } from '@phosphor-icons/react';
 import BrandIcon from '../components/icons/BrandIcon.astro';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
@@ -125,6 +126,10 @@ const showAnnouncement =
       <slot />
     </main>
     <Footer settings={settings} />
+    <BottomNav />
+    {/* Spacer so the fixed mobile bottom nav never covers the footer's
+        bottom edge when scrolled to the very bottom. */}
+    <div class="h-14 sm:hidden" aria-hidden="true"></div>
 
     {
       ownerWa && (
@@ -133,7 +138,7 @@ const showAnnouncement =
           target="_blank"
           rel="noopener"
           aria-label="Chat with the shop on WhatsApp"
-          class="fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition-transform hover:scale-105"
+          class="fixed bottom-[4.5rem] right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg transition-transform hover:scale-105 sm:bottom-5"
         >
           <BrandIcon brand="whatsapp" size={28} />
         </a>
