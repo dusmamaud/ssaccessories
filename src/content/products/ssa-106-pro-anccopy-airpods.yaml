@@ -1,6 +1,11 @@
 name: Pro Anccopy AirPods
 category: airpods-airbuds
-price: 124
+price: 185
 description: Pro Anccopy AirPods.
-photo: '@assets/images/products/ssa-106-pro-anccopy-airpods/photo-1.jpg'
+photo: '@assets/images/products/ssa-106-pro-anccopy-airpods/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
