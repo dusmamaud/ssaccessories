@@ -1,6 +1,11 @@
 name: Fireboltshinepod Buds
 category: airpods-airbuds
-price: 280
+price: 260
 description: Fireboltshinepod Buds.
-photo: '@assets/images/products/ssa-130-fireboltshinepod-buds/photo-1.jpg'
+photo: '@assets/images/products/ssa-130-fireboltshinepod-buds/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
