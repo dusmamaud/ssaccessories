@@ -130,13 +130,39 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     >
       <MagnifyingGlass size={20} weight="bold" />
     </a>
-    <a
-      href="/my-orders"
-      aria-label="My orders"
-      class="hidden h-10 w-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white lg:flex"
-    >
-      <User size={20} weight="bold" />
-    </a>
+    {/* Account — filled in by the script below (auth state is client-side).
+        Logged out: Sign in / Sign up. Logged in: name + My orders + Logout. */}
+    <span data-auth-out class="items-center gap-1 max-lg:hidden lg:flex">
+      <a
+        href="/login"
+        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+      >
+        Sign in
+      </a>
+      <a
+        href="/signup"
+        class="whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-black transition hover:bg-brand-dark"
+      >
+        Sign up
+      </a>
+    </span>
+    <span data-auth-in class="hidden items-center gap-1 max-lg:hidden lg:flex">
+      <a
+        href="/my-orders"
+        aria-label="My orders"
+        class="flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+      >
+        <User size={20} weight="bold" />
+        <span data-auth-name class="max-w-24 truncate"></span>
+      </a>
+      <button
+        type="button"
+        data-auth-logout
+        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+      >
+        Logout
+      </button>
+    </span>
     <a
       href="/cart"
       aria-label="Cart"
@@ -237,6 +263,44 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
     </ul>
 
+    <p class="mt-4 px-3 text-xs font-bold uppercase tracking-wider text-slate-500">Your account</p>
+    <ul class="mt-1 space-y-0.5">
+      <li data-auth-out>
+        <a
+          href="/login"
+          class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
+        >
+          <User size={20} weight="bold" className="shrink-0" /> Sign in
+        </a>
+      </li>
+      <li data-auth-out>
+        <a
+          href="/signup"
+          class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
+        >
+          <User size={20} weight="bold" className="shrink-0" /> Create account
+        </a>
+      </li>
+      <li data-auth-in class="hidden">
+        <a
+          href="/my-orders"
+          aria-current={isCurrent('/my-orders') ? 'page' : undefined}
+          class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/my-orders') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
+        >
+          <User size={20} weight="bold" className="shrink-0" /> <span data-auth-name></span>
+        </a>
+      </li>
+      <li data-auth-in class="hidden">
+        <button
+          type="button"
+          data-auth-logout
+          class="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
+        >
+          <X size={20} weight="bold" className="shrink-0" /> Logout
+        </button>
+      </li>
+    </ul>
+
     <p class="mt-4 px-3 text-xs font-bold uppercase tracking-wider text-slate-500">Your orders</p>
     <ul class="mt-1 space-y-0.5">
       <li>
@@ -325,6 +389,33 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
 </style>
 
 <script>
+  import { onAuthChange, signOutUser } from '../lib/firebase';
+
+  // ── Account state (Firebase Auth, client-side) ────────────────────────
+  // Logged out: Sign in / Sign up. Logged in: first name + Logout.
+  // Default markup is the logged-out state (works before JS runs, and
+  // when Firebase is not configured yet).
+  const authOutEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-out]'));
+  const authInEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-in]'));
+  const authNameEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-name]'));
+  onAuthChange((user, profile) => {
+    const signedIn = !!user;
+    authOutEls.forEach((el) => el.classList.toggle('hidden', signedIn));
+    authInEls.forEach((el) => el.classList.toggle('hidden', !signedIn));
+    if (signedIn) {
+      const name = (profile?.name || user.displayName || user.email || 'My account').split(' ')[0];
+      authNameEls.forEach((el) => {
+        el.textContent = name;
+      });
+    }
+  });
+  document.querySelectorAll<HTMLElement>('[data-auth-logout]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      await signOutUser();
+      window.location.href = '/';
+    });
+  });
+
   // ── Mobile menu drawer ────────────────────────────────────────────────
   // Research: Shopify 2026 hamburger guide + Chrome navigation-drawer
   // guidance + Shopify a11y docs — standard icon, 44px targets,

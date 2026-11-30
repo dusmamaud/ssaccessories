@@ -1,0 +1,347 @@
+---
+// SS Accessories — sign up.
+// Email + password + name, or Continue with Google. Every account needs
+// a phone number: the email form collects it up front, and Google
+// sign-in asks for it afterwards (?complete=1) — no account is usable
+// for ordering until the phone is saved. After sign-up the user goes to
+// `?next=` (default /my-orders). Order-success invites guests here with
+// name/phone/email prefilled from their order.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FIREBASE_CONFIGURED } from '../lib/firebase';
+
+const params = Astro.url.searchParams;
+const next = params.get('next') ?? '/my-orders';
+const complete = params.get('complete') === '1';
+const preName = params.get('name') ?? '';
+const prePhone = params.get('phone') ?? '';
+const preEmail = params.get('email') ?? '';
+---
+
+<BaseLayout title={complete ? 'Add your phone number — SS Accessories' : 'Create account — SS Accessories'}>
+  {
+    !FIREBASE_CONFIGURED && (
+      <div class="mx-auto mt-10 max-w-md rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p class="text-sm font-semibold text-ink-black">Accounts are coming soon</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">
+          The shop is still connecting its account system — this form starts
+          working once Firebase is connected. You can browse the catalogue and
+          order on WhatsApp right now, no account needed.
+        </p>
+      </div>
+    )
+  }
+  {
+    complete ? (
+      <div class="mx-auto mt-10 max-w-md rounded-xl border border-line bg-white p-6">
+        <h1 class="text-2xl font-bold text-ink-black">One last step — your phone number</h1>
+        <p class="mt-1 text-sm leading-relaxed text-ink">
+          You signed in with Google. The shop confirms every order on the
+          phone, so a WhatsApp number is required to finish your account.
+        </p>
+        <p id="complete-user" class="mt-3 hidden rounded-lg bg-slate-50 px-3 py-2 text-sm text-ink"></p>
+        <form id="complete-form" class="mt-5 space-y-3" novalidate>
+          <div>
+            <label for="complete-name" class="text-sm font-medium text-ink-black">
+              Your name *
+            </label>
+            <input
+              id="complete-name"
+              type="text"
+              required
+              autocomplete="name"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+          </div>
+          <div>
+            <label for="complete-phone" class="text-sm font-medium text-ink-black">
+              WhatsApp number *
+            </label>
+            <input
+              id="complete-phone"
+              type="tel"
+              inputmode="tel"
+              required
+              autocomplete="tel"
+              placeholder="10-digit mobile number"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+            <p id="complete-phone-error" class="mt-1 hidden text-sm text-red-600">
+              Please enter a valid 10-digit Indian mobile number.
+            </p>
+          </div>
+          <p id="complete-error" class="hidden text-sm text-red-600"></p>
+          <button
+            type="submit"
+            class="w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+          >
+            Save and continue
+          </button>
+        </form>
+      </div>
+    ) : (
+      <div class="mx-auto mt-10 max-w-md rounded-xl border border-line bg-white p-6">
+        <h1 class="text-2xl font-bold text-ink-black">Create your account</h1>
+        <p class="mt-1 text-sm leading-relaxed text-ink">
+          Track your orders, reorder faster, and get order updates. One
+          account for the whole shop.
+        </p>
+
+        <button
+          type="button"
+          id="google-signup"
+          class="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-50"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="#4285F4"
+              d="M23.5 12.27c0-.85-.08-1.66-.22-2.45H12v4.64h6.45c-.28 1.5-1.12 2.77-2.39 3.62v3h3.87c2.26-2.09 3.57-5.16 3.57-8.81z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.87-3c-1.07.72-2.44 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.96H1.29v3.1C3.27 21.3 7.31 24 12 24z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.27 14.28c-.24-.72-.38-1.49-.38-2.28s.14-1.56.38-2.28v-3.1H1.29a12 12 0 0 0 0 10.76l3.98-3.1z"
+            />
+            <path
+              fill="#EA4335"
+              d="M12 4.77c1.76 0 3.34.6 4.58 1.79l3.43-3.43C17.96 1.2 15.24 0 12 0 7.31 0 3.27 2.7 1.29 6.62l3.98 3.1C6.22 6.88 8.87 4.77 12 4.77z"
+            />
+          </svg>
+          Continue with Google
+        </button>
+        <p class="mt-3 text-center text-xs text-slate-500">
+          Google will also ask for your WhatsApp number afterwards.
+        </p>
+
+        <div class="my-5 flex items-center gap-3 text-xs text-slate-400">
+          <span class="h-px flex-1 bg-line"></span> or with email <span class="h-px flex-1 bg-line"></span>
+        </div>
+
+        <form id="signup-form" class="space-y-3" novalidate>
+          <div>
+            <label for="signup-name" class="text-sm font-medium text-ink-black">
+              Your name *
+            </label>
+            <input
+              id="signup-name"
+              type="text"
+              required
+              autocomplete="name"
+              value={preName}
+              placeholder="e.g. Ramesh Kumar"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+          </div>
+          <div>
+            <label for="signup-email" class="text-sm font-medium text-ink-black">
+              Email *
+            </label>
+            <input
+              id="signup-email"
+              type="email"
+              required
+              autocomplete="email"
+              value={preEmail}
+              placeholder="you@example.com"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+            <p id="signup-email-error" class="mt-1 hidden text-sm text-red-600">
+              Please enter a valid email address.
+            </p>
+          </div>
+          <div>
+            <label for="signup-password" class="text-sm font-medium text-ink-black">
+              Password *
+            </label>
+            <input
+              id="signup-password"
+              type="password"
+              required
+              minlength="6"
+              autocomplete="new-password"
+              placeholder="At least 6 characters"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+            <p id="signup-password-error" class="mt-1 hidden text-sm text-red-600">
+              Password must be at least 6 characters.
+            </p>
+          </div>
+          <div>
+            <label for="signup-phone" class="text-sm font-medium text-ink-black">
+              WhatsApp number *
+            </label>
+            <input
+              id="signup-phone"
+              type="tel"
+              inputmode="tel"
+              required
+              autocomplete="tel"
+              value={prePhone.replace(/^91/, '')}
+              placeholder="10-digit mobile number"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+            <p id="signup-phone-error" class="mt-1 hidden text-sm text-red-600">
+              Please enter a valid 10-digit Indian mobile number.
+            </p>
+          </div>
+          <p id="signup-error" class="hidden text-sm text-red-600"></p>
+          <button
+            type="submit"
+            class="w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+          >
+            Create account
+          </button>
+        </form>
+
+        <p class="mt-4 text-center text-sm text-ink">
+          Already have an account?{' '}
+          <a href={`/login?next=${encodeURIComponent(next)}`} class="font-semibold text-brand-ink hover:underline">
+            Sign in
+          </a>
+        </p>
+      </div>
+    )
+  }
+
+  <div id="signup-config" data-next={next} data-complete={complete ? '1' : ''} hidden></div>
+
+  <script>
+    import { signUpWithEmail, signInWithGoogle, completeGoogleRedirect, completeProfile, getAuthState } from '../lib/firebase';
+    import { normalizePhone } from '../lib/cart';
+    import { el } from '../lib/dom';
+
+    const next = el<HTMLDivElement>('signup-config').dataset.next ?? '/my-orders';
+    const isComplete = el<HTMLDivElement>('signup-config').dataset.complete === '1';
+
+    function goNext(): void {
+      window.location.href = next;
+    }
+
+    if (isComplete) {
+      // Google sign-in completion: name/email come from the Google account,
+      // only the phone is missing. Prefill, then save (mandatory).
+      const nameInput = el<HTMLInputElement>('complete-name');
+      const phoneInput = el<HTMLInputElement>('complete-phone');
+      const phoneError = el<HTMLParagraphElement>('complete-phone-error');
+      const errorEl = el<HTMLParagraphElement>('complete-error');
+      const userEl = el<HTMLParagraphElement>('complete-user');
+      const form = el<HTMLFormElement>('complete-form');
+      void getAuthState().then(({ user, profile }) => {
+        if (!user) {
+          window.location.href = `/login?next=${encodeURIComponent('/signup?complete=1')}`;
+          return;
+        }
+        if (profile?.phone) {
+          goNext();
+          return;
+        }
+        nameInput.value = profile?.name || user.displayName || '';
+        userEl.textContent = `Signed in as ${user.email ?? ''}`;
+        userEl.classList.remove('hidden');
+      });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const phone = normalizePhone(phoneInput.value);
+        if (!phone) {
+          phoneError.classList.remove('hidden');
+          phoneInput.focus();
+          return;
+        }
+        phoneError.classList.add('hidden');
+        errorEl.classList.add('hidden');
+        const res = await completeProfile(phone, nameInput.value.trim() || undefined);
+        if (!res.ok) {
+          errorEl.textContent = res.error ?? 'Could not save. Please try again.';
+          errorEl.classList.remove('hidden');
+          return;
+        }
+        goNext();
+      });
+    } else {
+      const form = document.getElementById('signup-form') as HTMLFormElement | null;
+      const googleBtn = document.getElementById('google-signup') as HTMLButtonElement | null;
+      if (form) {
+        const nameInput = el<HTMLInputElement>('signup-name');
+        const emailInput = el<HTMLInputElement>('signup-email');
+        const passInput = el<HTMLInputElement>('signup-password');
+        const phoneInput = el<HTMLInputElement>('signup-phone');
+        const phoneError = el<HTMLParagraphElement>('signup-phone-error');
+        const emailError = el<HTMLParagraphElement>('signup-email-error');
+        const passError = el<HTMLParagraphElement>('signup-password-error');
+        const errorEl = el<HTMLParagraphElement>('signup-error');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const phone = normalizePhone(phoneInput.value);
+          const name = nameInput.value.trim();
+          const email = emailInput.value.trim();
+          phoneError.classList.add('hidden');
+          emailError.classList.add('hidden');
+          passError.classList.add('hidden');
+          errorEl.classList.add('hidden');
+          if (name.length < 2) {
+            errorEl.textContent = 'Please enter your full name.';
+            errorEl.classList.remove('hidden');
+            nameInput.focus();
+            return;
+          }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            emailError.classList.remove('hidden');
+            emailInput.focus();
+            return;
+          }
+          if (passInput.value.length < 6) {
+            passError.classList.remove('hidden');
+            passInput.focus();
+            return;
+          }
+          if (!phone) {
+            phoneError.classList.remove('hidden');
+            phoneInput.focus();
+            return;
+          }
+          const res = await signUpWithEmail(name, email, passInput.value, phone);
+          if (!res.ok) {
+            errorEl.textContent = res.error;
+            errorEl.classList.remove('hidden');
+            return;
+          }
+          goNext();
+        });
+      }
+      if (googleBtn) {
+        googleBtn.addEventListener('click', async () => {
+          const res = await signInWithGoogle();
+          if (!res.ok) {
+            if (res.error === '__redirect__') return; // page is leaving for Google
+            const errorEl = el<HTMLParagraphElement>('signup-error');
+            errorEl.textContent = res.error;
+            errorEl.classList.remove('hidden');
+            return;
+          }
+          if (res.needsPhone) {
+            window.location.href = `/signup?complete=1&next=${encodeURIComponent(next)}`;
+            return;
+          }
+          goNext();
+        });
+        // Returning from a redirect-based Google sign-in.
+        void completeGoogleRedirect().then((res) => {
+          if (!res) return;
+          if (!res.ok) {
+            const errorEl = el<HTMLParagraphElement>('signup-error');
+            errorEl.textContent = res.error;
+            errorEl.classList.remove('hidden');
+            return;
+          }
+          if (res.needsPhone) {
+            window.location.href = `/signup?complete=1&next=${encodeURIComponent(next)}`;
+            return;
+          }
+          goNext();
+        });
+      }
+    }
+  </script>
+</BaseLayout>

@@ -1,0 +1,141 @@
+// SS Accessories — Firestore security rules.
+// Deploy: `firebase deploy --only firestore:rules` (see FIREBASE_SETUP.md).
+//
+// Design (Firebase official blog, Sep 2026 — "secure shopping cart"):
+//  - Rules NEVER filter list queries: a list only succeeds when the query
+//    itself is scoped (owners list their own mirror subcollection,
+//    admins list the top-level collection). Expecting rules to filter is
+//    the classic mistake — Firestore rejects unscoped lists outright.
+//  - Clients may only write what they should: orders are created with a
+//    strict shape (allowed fields only, status always 'pending', qty
+//    integers 1-99, ownerUid == auth.uid, or ownerUid null for guests).
+//    Prices are denormalized into the order at write time — a later price
+//    change never rewrites history, and the client cannot set a price on
+//    anything but its own new order.
+//  - The top-level order document id is a random auto-ID: unguessable, so
+//    a single `get` is the guest tracking link. Order numbers
+//    (O-YYYYMMDD-####) are human references, not secrets.
+//  - Admin = an `admins/{uid}` document (created in the console). No
+//    client can create one.
+//  - Per-item shape inside `items` cannot be loop-checked in rules (no
+//    iteration in the rules language) — the list size + top-level types
+//    are enforced here; item shape is validated client-side in
+//    src/lib/firebase.ts. A backend/Cloud Function would be needed for
+//    full per-item enforcement.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Field allowlist helper: required fields must be present, and no
+    // other fields may be written.
+    function validFields(required, optional) {
+      let allowed = required.concat(optional);
+      return request.resource.data.keys().hasAll(required)
+        && request.resource.data.keys().hasOnly(allowed);
+    }
+
+    // ── Admins: presence of the doc = admin. Console-only writes. ──────
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // ── Customers: one doc per account. ─────────────────────────────────
+    match /customers/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && validFields(['name', 'email', 'phone'], ['createdAt', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^91[6-9][0-9]{9}$');
+      allow update: if (isOwner(uid) || isAdmin())
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'updatedAt']);
+      allow delete: if false;
+
+      // Customer's own order history (mirror of their top-level orders).
+      match /orders/{orderNo} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) || isAdmin();
+        // Admin status changes only (mirrors the top-level order).
+        allow update: if isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status']);
+        allow delete: if false;
+      }
+    }
+
+    // ── Orders: top-level pipeline (admin reads/updates all). ───────────
+    match /orders/{orderId} {
+      // Single get by anyone: the auto-ID is unguessable (guest tracking
+      // link). Listing is admin-only — owners use their mirror.
+      allow get: if true;
+      allow list: if isAdmin();
+
+      allow create: if validFields(
+          ['orderNo', 'ownerUid', 'retailerName', 'shopName', 'phone', 'items', 'total', 'status', 'createdAt'],
+          ['email'])
+        && request.resource.data.orderNo is string
+        && request.resource.data.orderNo.matches('^O-[0-9]{8}-[0-9]{4}$')
+        && request.resource.data.status == 'pending'
+        && request.resource.data.retailerName is string
+        && request.resource.data.retailerName.size() >= 2
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^91[6-9][0-9]{9}$')
+        && request.resource.data.items is list
+        && request.resource.data.items.size() >= 1
+        && request.resource.data.items.size() <= 99
+        && request.resource.data.total is number
+        && request.resource.data.total >= 0
+        && request.resource.data.createdAt == request.time
+        && (
+          // Signed-in retailer: the order must belong to them.
+          (isSignedIn() && request.resource.data.ownerUid == request.auth.uid)
+          // Guest: no owner, phone is the identity.
+          || (!isSignedIn() && request.resource.data.ownerUid == null)
+        );
+
+      // Admin status changes only (pending → confirmed / cancelled).
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status'])
+        && request.resource.data.status in ['pending', 'confirmed', 'cancelled'];
+
+      allow delete: if false;
+    }
+
+    // ── Guest retailer records, keyed by phone. ─────────────────────────
+    // Written when a guest places an order (name/shop/phone only — no
+    // order data lives here). The phone must match the document id.
+    match /retailers/{phone} {
+      allow read: if isAdmin();
+      allow create, update: if validFields(
+          ['name', 'phone'], ['shopName', 'lastOrderAt'])
+        && request.resource.data.phone == phone
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2;
+      allow delete: if false;
+    }
+
+    // ── Default deny. ───────────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

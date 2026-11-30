@@ -9,3 +9,5 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
+  "@firebase/util": true
+  protobufjs: true

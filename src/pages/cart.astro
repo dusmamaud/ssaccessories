@@ -1,10 +1,17 @@
 ---
-// SS Accessories — cart + order form.
-// The cart lives in localStorage (see src/lib/cart.ts). On submit the order
-// is saved to Supabase when configured (place_order RPC) and always handed
-// to the owner on WhatsApp via wa.me. When the owner WhatsApp number is not
-// set yet, the full order summary is shown on screen with a copy button
-// instead of a broken link.
+// SS Accessories — cart + checkout.
+// The cart lives in localStorage (see src/lib/cart.ts). Checkout is
+// guest-first (Baymard 2026: forced accounts cost ~24% of checkouts):
+//   1. "Continue as guest" — the biggest button, on top. Guest orders
+//      with name + WhatsApp number, exactly like before.
+//   2. Below it, "Sign in / Create account" for retailers who want order
+//      history and faster reorders. Signing in never clears the cart.
+// After the order is placed, the order is saved to Firebase when
+// configured (orders/{autoId} + customer mirror), the cart is cleared,
+// and the order is handed to the owner on WhatsApp via wa.me. Guests get
+// a create-account invite on the confirmation page (details prefilled).
+// When Firebase is not configured yet, checkout is guest-only and the
+// WhatsApp handoff is the whole order — nothing breaks.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
 
@@ -42,7 +49,7 @@ const ownerWa = ownerWhatsApp(settings);
         </button>
       </div>
 
-      <!-- Summary + order form -->
+      <!-- Summary + checkout -->
       <div class="lg:col-span-2">
         <div class="rounded-xl border border-line bg-white p-5">
           <h2 class="text-lg font-bold text-ink-black">Order summary</h2>
@@ -51,6 +58,39 @@ const ownerWa = ownerWhatsApp(settings);
             Some items are “Price on request” — the shop will confirm their
             price on the phone.
           </p>
+
+          <!-- Account step — guest first, account second. Filled in by the
+               script below (auth state is client-side). -->
+          <div id="account-step" class="mt-5">
+            <p id="account-checking" class="text-sm text-slate-500">Checking your account…</p>
+            <div id="account-guest" class="hidden">
+              <button
+                type="button"
+                id="guest-continue"
+                class="w-full rounded-lg bg-brand px-4 py-3 font-semibold text-black transition hover:bg-brand-dark"
+              >
+                Continue as guest
+              </button>
+              <p class="mt-2 text-center text-sm text-ink">
+                Have an account?{' '}
+                <a href="/login?next=/cart" class="font-semibold text-brand-ink hover:underline">Sign in</a>
+                {' '}or{' '}
+                <a href="/signup?next=/cart" class="font-semibold text-brand-ink hover:underline">create one</a>
+                {' '}— order history, tracking, faster reorders.
+              </p>
+            </div>
+            <div id="account-signedin" class="hidden rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-ink">
+              Ordering as <span id="account-name" class="font-semibold text-ink-black"></span>
+              {' · '}
+              <button type="button" id="account-signout" class="font-semibold text-brand-ink hover:underline">
+                Not you? Sign out
+              </button>
+            </div>
+            <div id="account-off" class="hidden rounded-lg bg-slate-50 px-3 py-2.5 text-sm text-ink">
+              Ordering as a guest — no account needed. The shop confirms your
+              order on WhatsApp.
+            </div>
+          </div>
 
           <form id="order-form" class="mt-5 space-y-3">
             <div>
@@ -106,6 +146,13 @@ const ownerWa = ownerWhatsApp(settings);
             <p class="text-center text-xs text-slate-500">
               The shop calls you to verify and confirm your order.
             </p>
+            <button
+              type="button"
+              id="order-whatsapp-anyway"
+              class="hidden w-full rounded-lg border border-line px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-50"
+            >
+              Send on WhatsApp anyway
+            </button>
           </form>
         </div>
       </div>
@@ -148,11 +195,19 @@ const ownerWa = ownerWhatsApp(settings);
       clearCart,
       cartTotal,
       getBuyerPhone,
+      setBuyerPhone,
       normalizePhone,
       formatINR,
       type CartItem,
     } from '../lib/cart';
-    import { placeOrder } from '../lib/supabase';
+    import {
+      FIREBASE_CONFIGURED,
+      onAuthChange,
+      signOutUser,
+      placeOrder,
+      getCurrentUser,
+      type CustomerProfile,
+    } from '../lib/firebase';
     import { el } from '../lib/dom';
 
     const ownerWa = el<HTMLDivElement>('cart-config').dataset.ownerWa ?? '';
@@ -169,16 +224,63 @@ const ownerWa = ownerWhatsApp(settings);
     const phoneError = el<HTMLParagraphElement>('order-phone-error');
     const orderError = el<HTMLParagraphElement>('order-error');
     const submitBtn = el<HTMLButtonElement>('order-submit');
+    const anywayBtn = el<HTMLButtonElement>('order-whatsapp-anyway');
     const fallbackEl = el<HTMLDivElement>('order-fallback');
     const summaryText = el<HTMLTextAreaElement>('order-summary-text');
     const copyBtn = el<HTMLButtonElement>('copy-summary');
     const clearBtn = el<HTMLButtonElement>('clear-cart');
 
+    // ── Account step ────────────────────────────────────────────────────
+    // Guest is the default path (no sign-in required). Signed-in retailers
+    // get the form prefilled from their profile.
+    let signedIn = false;
+    let profile: CustomerProfile | null = null;
+
+    const checkingEl = el<HTMLParagraphElement>('account-checking');
+    const guestEl = el<HTMLDivElement>('account-guest');
+    const signedInEl = el<HTMLDivElement>('account-signedin');
+    const offEl = el<HTMLDivElement>('account-off');
+    const accountNameEl = el<HTMLSpanElement>('account-name');
+
+    function showAccountStep(): void {
+      checkingEl.classList.add('hidden');
+      if (!FIREBASE_CONFIGURED) {
+        offEl.classList.remove('hidden');
+        return;
+      }
+      if (signedIn) {
+        accountNameEl.textContent = profile?.name || 'your account';
+        signedInEl.classList.remove('hidden');
+      } else {
+        guestEl.classList.remove('hidden');
+      }
+    }
+
+    onAuthChange((user, prof) => {
+      signedIn = !!user;
+      profile = prof;
+      showAccountStep();
+      if (prof) {
+        if (!nameInput.value && prof.name) nameInput.value = prof.name;
+        if (!phoneInput.value && prof.phone) phoneInput.value = prof.phone.replace(/^91/, '');
+      }
+    });
+
+    document.getElementById('guest-continue')?.addEventListener('click', () => {
+      nameInput.focus();
+      nameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('account-signout')?.addEventListener('click', async () => {
+      await signOutUser();
+      window.location.reload();
+    });
+
     const savedPhone = getBuyerPhone();
     if (savedPhone) phoneInput.value = savedPhone.replace(/^91/, '');
 
-    function buildSummary(items: CartItem[], name: string, shop: string, phone: string): string {
+    function buildSummary(items: CartItem[], name: string, shop: string, phone: string, orderNo?: string): string {
       const lines = ['New order — SS Accessories', '--------------------------'];
+      if (orderNo) lines.push(`Order no: ${orderNo}`);
       items.forEach((item, i) => {
         const lineTotal = item.price != null ? ` — ${formatINR(item.price * item.qty)}` : ' — Price on request';
         lines.push(`${i + 1}. ${item.name} × ${item.qty}${lineTotal}`);
@@ -269,9 +371,14 @@ const ownerWa = ownerWhatsApp(settings);
     });
     document.addEventListener('ss-cart-updated', render);
 
+    // The order details for the "Send on WhatsApp anyway" fallback.
+    let pendingSummary = '';
+    let pendingOrderNo = '';
+
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       orderError.classList.add('hidden');
+      anywayBtn.classList.add('hidden');
       const phone = normalizePhone(phoneInput.value);
       if (!phone) {
         phoneError.classList.remove('hidden');
@@ -285,6 +392,7 @@ const ownerWa = ownerWhatsApp(settings);
         nameInput.focus();
         return;
       }
+      setBuyerPhone(phone);
 
       const items = loadCart();
       if (items.length === 0) return;
@@ -292,28 +400,68 @@ const ownerWa = ownerWhatsApp(settings);
       submitBtn.textContent = 'Placing order…';
 
       const { priced } = cartTotal();
-      // Save to Supabase when configured (order history). A failure here
+      // Save to Firebase when configured (order history). A failed save
       // never blocks the WhatsApp order — the order still goes through.
-      await placeOrder({
-        name,
-        shopName: shop,
-        phone,
-        items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty })),
-        total: priced,
-      });
+      // NOTE: Firestore write promises stay pending forever while the
+      // client is offline (the SDK queues the write instead of rejecting),
+      // so race the save against a timeout — a slow/failed save must
+      // never leave the retailer staring at "Placing order…".
+      const SAVE_TIMEOUT_MS = 8000;
+      let saved: { id: string; orderNo: string } | null = null;
+      if (FIREBASE_CONFIGURED) {
+        saved = await Promise.race([
+          placeOrder({
+            name,
+            shopName: shop,
+            phone,
+            email: profile?.email ?? getCurrentUser()?.email ?? null,
+            items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty, photo: i.photo })),
+            total: priced,
+          }),
+          new Promise<null>((resolve) => window.setTimeout(() => resolve(null), SAVE_TIMEOUT_MS)),
+        ]);
+        if (!saved) {
+          orderError.textContent =
+            'Could not save the order to the shop records — you can still send it on WhatsApp below.';
+          orderError.classList.remove('hidden');
+          pendingSummary = buildSummary(items, name, shop, phone);
+          anywayBtn.classList.remove('hidden');
+          submitBtn.removeAttribute('disabled');
+          submitBtn.textContent = 'Place order on WhatsApp';
+          return;
+        }
+      }
 
-      const summary = buildSummary(items, name, shop, phone);
+      const orderNo = saved?.orderNo;
+      pendingOrderNo = orderNo ?? '';
+      const summary = buildSummary(items, name, shop, phone, orderNo);
+      pendingSummary = summary;
       clearCart();
 
       if (ownerWa) {
         window.open(`https://wa.me/${ownerWa}?text=${encodeURIComponent(summary)}`, '_blank');
-        window.location.href = '/order-success/';
+        const q = new URLSearchParams({
+          order: orderNo ?? '',
+          id: saved?.id ?? '',
+          guest: signedIn ? '0' : '1',
+          name,
+          phone,
+        });
+        if (profile?.email) q.set('email', profile.email);
+        window.location.href = `/order-success/?${q.toString()}`;
       } else {
         mainEl.classList.add('hidden');
         summaryText.value = summary;
         fallbackEl.classList.remove('hidden');
         fallbackEl.scrollIntoView({ behavior: 'smooth' });
       }
+    });
+
+    anywayBtn.addEventListener('click', () => {
+      if (!ownerWa || !pendingSummary) return;
+      window.open(`https://wa.me/${ownerWa}?text=${encodeURIComponent(pendingSummary)}`, '_blank');
+      const q = new URLSearchParams({ guest: signedIn ? '0' : '1', name: nameInput.value.trim(), phone: normalizePhone(phoneInput.value) ?? '' });
+      window.location.href = `/order-success/?${q.toString()}`;
     });
 
     copyBtn.addEventListener('click', async () => {

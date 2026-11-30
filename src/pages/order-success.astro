@@ -1,10 +1,22 @@
 ---
 // SS Accessories — order success page.
+// After an order, guests are invited to create an account (details
+// prefilled from the order — order history, tracking, faster reorders),
+// and get their tracking ID + a copyable tracking link. Signed-in
+// retailers just see the confirmation.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { Check } from '@phosphor-icons/react';
 import { formatPhoneDisplay, getSettings } from '../lib/settings';
+import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
 const settings = await getSettings();
+const params = Astro.url.searchParams;
+const orderNo = params.get('order') ?? '';
+const trackId = params.get('id') ?? '';
+const isGuest = params.get('guest') === '1';
+const gName = params.get('name') ?? '';
+const gPhone = params.get('phone') ?? '';
+const gEmail = params.get('email') ?? '';
 ---
 
 <BaseLayout title="Order placed — SS Accessories">
@@ -14,10 +26,17 @@ const settings = await getSettings();
     </p>
     <h1 class="mt-4 text-2xl font-bold text-ink-black">Order placed!</h1>
     <p class="mt-2 leading-relaxed text-ink">
-      Your order has been sent to the shop on WhatsApp and saved for the
-      shop's records. The owner will call you shortly to verify the items and
-      confirm the order.
+      Your order has been sent to the shop on WhatsApp
+      {FIREBASE_CONFIGURED ? ' and saved for the shop’s records' : ''}. The
+      owner will call you shortly to verify the items and confirm the order.
     </p>
+    {
+      orderNo && (
+        <p class="mt-3 inline-block rounded-full bg-brand-light px-3 py-1 text-sm font-semibold text-brand-ink">
+          Order no: {orderNo}
+        </p>
+      )
+    }
     <p class="mt-2 text-sm text-slate-500">
       Payment is fully manual — the shop will tell you how to pay when they
       confirm the order.
@@ -30,6 +49,56 @@ const settings = await getSettings();
         </p>
       )
     }
+
+    {
+      FIREBASE_CONFIGURED && trackId && (
+        <div class="mt-6 rounded-xl border border-line bg-slate-50 p-4 text-left">
+          <p class="text-sm font-semibold text-ink-black">Track this order</p>
+          <p class="mt-1 text-sm text-ink">
+            Save this tracking link — it opens your order status without signing
+            in.
+          </p>
+          <div class="mt-2 flex gap-2">
+            <input
+              id="track-link"
+              readonly
+              value={`${Astro.url.origin}/my-orders?track=${trackId}`}
+              class="min-w-0 flex-1 rounded-lg border border-line bg-white px-3 py-2 font-mono text-xs text-ink-black"
+            />
+            <button
+              type="button"
+              id="copy-track"
+              class="shrink-0 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-black transition hover:bg-brand-dark"
+            >
+              Copy link
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    {
+      FIREBASE_CONFIGURED && isGuest && (
+        <div class="mt-6 rounded-xl border border-brand bg-brand-light/40 p-5 text-left">
+          <h2 class="text-lg font-bold text-ink-black">Save your orders — create an account</h2>
+          <p class="mt-1 text-sm leading-relaxed text-ink">
+            See this order's status, track future orders, and reorder in one
+            tap — your details are already filled in.
+          </p>
+          <a
+            href={`/signup?${new URLSearchParams({ name: gName, phone: gPhone, ...(gEmail ? { email: gEmail } : {}), next: '/my-orders' }).toString()}`}
+            class="mt-4 block w-full rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-black transition hover:bg-brand-dark"
+          >
+            Create my account
+          </a>
+          <p class="mt-2 text-center text-xs text-slate-500">
+            Email + password, or Continue with Google. No account? Your order
+            is safe — the shop has it on WhatsApp.
+          </p>
+        </div>
+      )
+    }
+
     <div class="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
       <a
         href="/"
@@ -45,4 +114,22 @@ const settings = await getSettings();
       </a>
     </div>
   </div>
+
+  <script>
+    document.getElementById('copy-track')?.addEventListener('click', async () => {
+      const input = document.getElementById('track-link') as HTMLInputElement | null;
+      const btn = document.getElementById('copy-track') as HTMLButtonElement | null;
+      if (!input || !btn) return;
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        input.select();
+        document.execCommand('copy');
+      }
+      btn.textContent = 'Copied';
+      window.setTimeout(() => {
+        btn.textContent = 'Copy link';
+      }, 1500);
+    });
+  </script>
 </BaseLayout>

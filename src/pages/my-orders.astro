@@ -1,59 +1,85 @@
 ---
-// SS Accessories — My Orders: a retailer enters their WhatsApp number and
-// sees their own orders (via the get_my_orders RPC — anonymous users cannot
-// SELECT orders directly).
+// SS Accessories — My Orders.
+// Signed-in retailers see their own order history (from their customer
+// mirror — rules only ever return their own orders). Guests track a
+// single order with the tracking ID from their confirmation page: the
+// Firestore document id is random and unguessable, so it works like an
+// unguessable tracking link (no login needed, nothing enumerable).
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SUPABASE_CONFIGURED } from '../lib/supabase';
+import { FIREBASE_CONFIGURED } from '../lib/firebase';
 ---
 
 <BaseLayout title="My orders — SS Accessories">
   <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">My orders</h1>
-  <p class="reveal mt-1 text-ink">Enter the WhatsApp number you ordered with to see your orders and their status.</p>
+  <p class="reveal mt-1 text-ink">Your order history and their status — confirmed on the phone by the shop.</p>
 
   {
-    !SUPABASE_CONFIGURED ? (
+    !FIREBASE_CONFIGURED ? (
       <p class="reveal mt-6 rounded-xl border border-line bg-white p-6 text-center text-ink">
         Order history is not set up yet — the shop is still connecting its
         records. Your orders placed on WhatsApp are safe with the shop.
       </p>
     ) : (
       <>
-        <form id="my-orders-form" class="reveal mt-6 flex max-w-xl gap-2">
-          <input
-            id="my-orders-phone"
-            type="tel"
-            inputmode="tel"
-            autocomplete="tel"
-            placeholder="Your WhatsApp number (10 digits)"
-            class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
-          />
-          <button
-            type="submit"
-            class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
-          >
-            View orders
-          </button>
-        </form>
-        <p id="my-orders-error" class="mt-2 hidden text-sm text-red-600">
-          Please enter a valid 10-digit Indian mobile number.
-        </p>
-        <div id="my-orders-results" class="mt-6 space-y-4" />
+        {/* Signed-in history */}
+        <div id="my-orders-signedin" class="hidden">
+          <p id="my-orders-user" class="mt-4 text-sm text-ink"></p>
+          <div id="my-orders-list" class="mt-4 space-y-4"></div>
+        </div>
+
+        {/* Signed-out state: sign in, or track one order by its ID */}
+        <div id="my-orders-signedout" class="hidden">
+          <div class="mt-6 max-w-xl rounded-xl border border-line bg-white p-5">
+            <h2 class="text-lg font-bold text-ink-black">Track an order</h2>
+            <p class="mt-1 text-sm text-ink">
+              Paste the tracking ID from your order confirmation page. Signed
+              in? Your full history is above —{' '}
+              <a href="/login?next=/my-orders" class="font-semibold text-brand-ink hover:underline">
+                sign in
+              </a>
+              .
+            </p>
+            <form id="track-form" class="mt-4 flex gap-2">
+              <input
+                id="track-id"
+                type="text"
+                autocomplete="off"
+                spellcheck={false}
+                placeholder="Tracking ID (e.g. aB3x9Q…)"
+                class="min-w-0 flex-1 rounded-lg border border-line bg-white px-4 py-2.5 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+              />
+              <button
+                type="submit"
+                class="shrink-0 rounded-lg bg-brand px-5 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+              >
+                Track
+              </button>
+            </form>
+            <p id="track-error" class="mt-2 hidden text-sm text-red-600"></p>
+          </div>
+          <div id="track-result" class="mt-4 max-w-xl space-y-4"></div>
+          <p class="mt-6 max-w-xl text-sm text-ink">
+            No account yet?{' '}
+            <a href="/signup?next=/my-orders" class="font-semibold text-brand-ink hover:underline">
+              Create one
+            </a>
+            {' '}— your next orders will be saved to it automatically.
+          </p>
+        </div>
       </>
     )
   }
 
   <script>
-    import { getMyOrders } from '../lib/supabase';
-    import { getBuyerPhone, normalizePhone, formatINR } from '../lib/cart';
+    import { onAuthChange, getMyOrders, getOrderById, type OrderDoc } from '../lib/firebase';
+    import { formatINR } from '../lib/cart';
     import { el } from '../lib/dom';
 
-    const form = document.getElementById('my-orders-form') as HTMLFormElement | null;
-    if (form) {
-      const phoneInput = el<HTMLInputElement>('my-orders-phone');
-      const errorEl = el<HTMLParagraphElement>('my-orders-error');
-      const resultsEl = el<HTMLDivElement>('my-orders-results');
-      const saved = getBuyerPhone();
-      if (saved) phoneInput.value = saved.replace(/^91/, '');
+    const signedInEl = document.getElementById('my-orders-signedin') as HTMLDivElement | null;
+    const signedOutEl = document.getElementById('my-orders-signedout') as HTMLDivElement | null;
+    if (signedInEl && signedOutEl) {
+      const userEl = el<HTMLParagraphElement>('my-orders-user');
+      const listEl = el<HTMLDivElement>('my-orders-list');
 
       const statusLabel = (s: string): [string, string] => {
         if (s === 'confirmed') return ['Confirmed', 'bg-emerald-100 text-emerald-800'];
@@ -61,48 +87,84 @@ import { SUPABASE_CONFIGURED } from '../lib/supabase';
         return ['Pending', 'bg-amber-100 text-amber-800'];
       };
 
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const phone = normalizePhone(phoneInput.value);
-        if (!phone) {
+      function orderCard(order: OrderDoc): HTMLDivElement {
+        const [label, cls] = statusLabel(order.status);
+        const card = document.createElement('div');
+        card.className = 'rounded-xl border border-line bg-white p-5';
+        const itemsHtml = order.items
+          .map(
+            (it) =>
+              `<li class="flex justify-between gap-2 text-sm text-ink"><span>${it.name} × ${it.qty}</span><span class="font-semibold text-ink-black">${it.price != null ? formatINR(it.price * it.qty) : 'On request'}</span></li>`,
+          )
+          .join('');
+        const date = order.createdAt
+          ? new Date(order.createdAt.seconds * 1000).toLocaleString('en-IN')
+          : '';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="font-bold text-ink-black">${order.orderNo || `Order ${order.id.slice(0, 8)}`}</p>
+            <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}">${label}</span>
+            <span class="ml-auto text-sm text-slate-500">${date}</span>
+          </div>
+          <ul class="mt-3 space-y-1">${itemsHtml}</ul>
+          <p class="mt-3 text-sm font-bold text-ink-black">Total (priced items): ${formatINR(order.total)}</p>
+        `;
+        return card;
+      }
+
+      onAuthChange(async (user, profile) => {
+        if (user) {
+          signedOutEl.classList.add('hidden');
+          signedInEl.classList.remove('hidden');
+          userEl.textContent = `Signed in as ${profile?.name || user.email || ''}`;
+          listEl.innerHTML = '<p class="text-ink">Loading your orders…</p>';
+          const orders = await getMyOrders(user.uid);
+          if (orders === null) {
+            listEl.innerHTML =
+              '<p class="rounded-xl border border-line bg-white p-6 text-center text-red-600">Could not load orders — please try again.</p>';
+            return;
+          }
+          if (orders.length === 0) {
+            listEl.innerHTML =
+              '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No orders yet — your orders will appear here once you place one.</p>';
+            return;
+          }
+          listEl.innerHTML = '';
+          for (const order of orders) listEl.appendChild(orderCard(order));
+        } else {
+          signedInEl.classList.add('hidden');
+          signedOutEl.classList.remove('hidden');
+          // Prefill the tracking ID from ?track= (order-success links here).
+          const trackId = new URLSearchParams(window.location.search).get('track');
+          if (trackId) {
+            const input = el<HTMLInputElement>('track-id');
+            input.value = trackId;
+            void doTrack(trackId);
+          }
+        }
+      });
+
+      async function doTrack(id: string): Promise<void> {
+        const errorEl = el<HTMLParagraphElement>('track-error');
+        const resultEl = el<HTMLDivElement>('track-result');
+        errorEl.classList.add('hidden');
+        resultEl.innerHTML = '<p class="text-ink">Looking up your order…</p>';
+        const order = await getOrderById(id.trim());
+        if (!order) {
+          resultEl.innerHTML = '';
+          errorEl.textContent = 'No order found for this tracking ID. Please check it and try again.';
           errorEl.classList.remove('hidden');
           return;
         }
-        errorEl.classList.add('hidden');
-        resultsEl.innerHTML = '<p class="text-ink">Loading your orders…</p>';
-        const orders = await getMyOrders(phone);
-        if (orders === null) {
-          resultsEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-white p-6 text-center text-red-600">Could not load orders — please try again.</p>';
-          return;
-        }
-        if (orders.length === 0) {
-          resultsEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No orders found for this number yet.</p>';
-          return;
-        }
-        resultsEl.innerHTML = '';
-        for (const order of orders) {
-          const [label, cls] = statusLabel(order.status);
-          const card = document.createElement('div');
-          card.className = 'rounded-xl border border-line bg-white p-5';
-          const itemsHtml = order.items
-            .map(
-              (it) =>
-                `<li class="flex justify-between gap-2 text-sm text-ink"><span>${it.product_name} × ${it.qty}</span><span class="font-semibold text-ink-black">${it.price != null ? formatINR(it.price * it.qty) : 'On request'}</span></li>`,
-            )
-            .join('');
-          card.innerHTML = `
-            <div class="flex flex-wrap items-center gap-2">
-              <p class="font-bold text-ink-black">Order #${order.id.slice(0, 8)}</p>
-              <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}">${label}</span>
-              <span class="ml-auto text-sm text-slate-500">${new Date(order.created_at).toLocaleString('en-IN')}</span>
-            </div>
-            <ul class="mt-3 space-y-1">${itemsHtml}</ul>
-            <p class="mt-3 text-sm font-bold text-ink-black">Total (priced items): ${formatINR(order.total_amount)}</p>
-          `;
-          resultsEl.appendChild(card);
-        }
+        resultEl.innerHTML = '';
+        resultEl.appendChild(orderCard(order));
+      }
+
+      document.getElementById('track-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = el<HTMLInputElement>('track-id').value.trim();
+        if (!id) return;
+        void doTrack(id);
       });
     }
   </script>

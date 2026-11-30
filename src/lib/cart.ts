@@ -1,6 +1,8 @@
 // SS Accessories — client-side cart store (localStorage).
-// The cart is keyed to the buyer's WhatsApp number, like Quicksell: the
-// first ADD TO CART asks for the number, and it is stored for later orders.
+// The cart lives on this device only; signing in never clears it, and
+// checkout works as a guest too (account creation is invited after the
+// order, never forced before it). The buyer's phone is remembered only
+// to prefill the order form.
 
 export interface CartItem {
   slug: string;
