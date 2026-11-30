@@ -1,6 +1,12 @@
 name: Google 30W Fast Charger
 category: chargers
-price: 310
+price: 230
+moq: 10
 description: Google 30W Fast Charger.
-photo: '@assets/images/products/ssa-040-google-30w-fast-charger/photo-1.jpg'
+photo: '@assets/images/products/ssa-040-google-30w-fast-charger/photo.jpeg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
