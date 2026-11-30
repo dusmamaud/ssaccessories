@@ -1,6 +1,11 @@
 name: Olinecablebox V8 Type-C
 category: aux-charging-cables
-price: 14
+price: 20
 description: Olinecablebox V8 Type-C.
-photo: '@assets/images/products/ssa-174-olinecablebox-v8-type-c/photo-1.jpg'
+photo: '@assets/images/products/ssa-174-olinecablebox-v8-type-c/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+newArrival: false
+bestSeller: false
+priceSlabs: []
