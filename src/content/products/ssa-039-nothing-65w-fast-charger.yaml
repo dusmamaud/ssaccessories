@@ -1,7 +1,13 @@
 name: Nothing 65W Fast Charger
 category: chargers
-brand: Nothing
 price: 350
+moq: 10
 description: Nothing 65W Fast Charger. 1 Year Warranty.
-photo: '@assets/images/products/ssa-039-nothing-65w-fast-charger/photo-1.jpg'
+photo: '@assets/images/products/ssa-039-nothing-65w-fast-charger/photo.jfif'
+gallery: []
 inStock: true
+featured: false
+brand: Nothing
+newArrival: false
+bestSeller: false
+priceSlabs: []
