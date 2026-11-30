@@ -39,8 +39,6 @@ const newArrivals = published.filter((p) => p.data.newArrival);
 const bestSellers = published.filter((p) => p.data.bestSeller);
 const liveOffers = offers.filter((o) => isOfferLive(o.data));
 
-const countFor = (slug: string) => published.filter((p) => p.data.category === slug).length;
-
 const waOrderText = encodeURIComponent('Hi SS Accessories, I want to place a wholesale order.');
 
 // ── Homepage copy (Keystatic, with the old hardcoded text as fallback) ──
@@ -192,54 +190,49 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
     )
   }
 
-  <!-- Categories -->
-  <section id="categories" class="mt-10 scroll-mt-32">
-    <div class="flex items-end justify-between gap-4">
-      <h2 class="reveal text-xl font-bold text-ink-black">Shop by category</h2>
-      <a href="/search" class="reveal inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-brand-ink hover:underline">
-        All products <ArrowRight size={14} weight="bold" />
-      </a>
-    </div>
-    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+  <!-- Categories — reference layout: centered heading + underline, wrapping
+       grid of circular category images with the name below, SHOP NOW pill
+       button centred under the grid. No counts, no badges, no card boxes. -->
+  <section id="categories" class="reveal mt-12 scroll-mt-32 sm:mt-14">
+    <h2 class="text-center text-2xl font-bold text-ink-black">Browse Categories</h2>
+    <div class="mx-auto mt-2.5 h-px w-[213px] bg-ink-black" aria-hidden="true"></div>
+    <div class="mt-9 grid grid-cols-2 gap-x-4 gap-y-8 sm:mt-10 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-10">
       {
         categories.map((c) => (
-          <a
-            href={`/category/${c.id}/`}
-            class="reveal group overflow-hidden rounded-xl border border-line bg-white transition-shadow hover:shadow-md"
-          >
-            <span class="block aspect-square overflow-hidden bg-slate-100">
+          <a href={`/category/${c.id}/`} class="block" title={c.data.name}>
+            <span class="block aspect-square w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100">
               {c.data.cover ? (
                 <Picture
                   src={c.data.cover}
                   alt={c.data.name}
-                  width={500}
-                  height={500}
+                  width={300}
+                  height={300}
                   formats={['avif', 'webp']}
                   fallbackFormat="jpg"
-                  widths={[300, 500]}
-                  sizes="(max-width: 640px) 50vw, 25vw"
-                  class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  widths={[200, 300]}
+                  sizes="(max-width: 640px) 50vw, 280px"
+                  class="h-full w-full rounded-full object-cover"
                 />
               ) : (
-                <span class="flex h-full w-full items-center justify-center text-2xl font-bold text-slate-300">
+                <span class="flex h-full w-full items-center justify-center rounded-full text-xl font-bold text-slate-300">
                   SS
                 </span>
               )}
             </span>
-            <span class="block p-3">
-              <span class="block font-bold text-ink-black group-hover:text-brand-ink">
-                {c.data.name}
-              </span>
-              <span class="mt-0.5 block text-sm text-slate-500">
-                {countFor(c.id)} item{countFor(c.id) === 1 ? '' : 's'} ·{' '}
-                <span class="inline-flex items-center gap-1 whitespace-nowrap">
-                  Shop now <ArrowRight size={14} weight="bold" />
-                </span>
-              </span>
-            </span>
+            <h3 class="mt-4 line-clamp-2 min-h-10 text-center text-sm leading-snug font-normal text-ink-black sm:min-h-12 sm:text-base">
+              {c.data.name}
+            </h3>
           </a>
         ))
       }
+    </div>
+    <div class="mt-10 text-center sm:mt-12">
+      <a
+        href="/search"
+        class="inline-block rounded-full bg-ink-black px-8 py-3 font-semibold text-white transition hover:bg-black"
+      >
+        SHOP NOW
+      </a>
     </div>
   </section>
 
