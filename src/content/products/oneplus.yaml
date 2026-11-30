@@ -1,0 +1,15 @@
+name: 'Oneplus '
+category: bluetooth-neckband-headphones
+price: 165
+mrp: .nan
+moq: 10
+description: Oneplus
+specs: 'Product Model: igh'
+photo: '@assets/images/products/oneplus/photo.jpg'
+gallery:
+  - '@assets/images/products/oneplus/gallery/0.jpg'
+inStock: true
+featured: false
+newArrival: false
+bestSeller: true
+priceSlabs: []
