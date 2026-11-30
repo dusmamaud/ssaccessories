@@ -1,7 +1,12 @@
 name: Nothing 45W Fast Charger
 category: chargers
-brand: Nothing
 price: 270
 description: Nothing 45W Fast Charger. 1 Year Warranty.
-photo: '@assets/images/products/ssa-038-nothing-45w-fast-charger/photo-1.jpg'
+photo: '@assets/images/products/ssa-038-nothing-45w-fast-charger/photo.jpg'
+gallery: []
 inStock: true
+featured: false
+brand: Nothing
+newArrival: false
+bestSeller: false
+priceSlabs: []
