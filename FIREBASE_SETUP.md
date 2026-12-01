@@ -67,11 +67,13 @@ rules from this repo.
 1. **Authentication → Users → Add user** → email + a strong password →
    Add user. Note the **User UID** (click the user row to see it).
 2. **Firestore Database → Start collection** → collection id `admins` →
-   **Document ID = the User UID from step 1** → add one field, e.g.
-   `role: "owner"` (string) → Save.
-3. Only UIDs with an `admins/{uid}` document can open `/admin` and see
-   orders. To remove an admin later, delete that document (the Auth
-   user stays, but loses admin access).
+   **Document ID = the User UID from step 1** → add one field:
+   `isAdmin` (boolean) = `true` → Save.
+3. Only UIDs whose `admins/{uid}` document has `isAdmin: true` can open
+   `/admin` and see orders — a document without that boolean (or with
+   `false`) is NOT an admin. To remove an admin later, set `isAdmin` to
+   `false` or delete the document (the Auth user stays, but loses admin
+   access).
 
 ## 7. Check it works
 
@@ -91,7 +93,7 @@ rules from this repo.
 | Retailer order history | `customers/{uid}/orders/{orderNo}` (mirror) |
 | All orders (admin) | `orders/{autoId}` — the auto-ID is the guest tracking link |
 | Guest retailer record | `retailers/{phone}` — name, shop, phone |
-| Admins | `admins/{uid}` — presence = admin |
+| Admins | `admins/{uid}` — `{ isAdmin: true }` (boolean) = admin |
 
 ## Notes
 

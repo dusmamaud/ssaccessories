@@ -2,7 +2,8 @@
 // SS Accessories — web admin dashboard (the Android app reads the same
 // Firebase data). The owner signs in with Firebase Auth (email + password
 // — the account is created in the Firebase console, then an `admins/{uid}`
-// document is added there; only UIDs with that document can see orders).
+// document with the boolean `isAdmin: true` is added there; only UIDs
+// with isAdmin == true can see orders).
 // Orders list (newest first), status change pending → confirmed /
 // cancelled, and a retailer list grouped by WhatsApp number.
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -21,7 +22,8 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           Connect a Firebase project (see <code>FIREBASE_SETUP.md</code> in the
           repo and set the <code>PUBLIC_FIREBASE_*</code> variables), enable
           Email/Password sign-in, and create the owner's login in Firebase
-          Auth plus an <code>admins/&#123;uid&#125;</code> document. Orders
+          Auth plus an <code>admins/&#123;uid&#125;</code> document with
+          <code>isAdmin: true</code>. Orders
           placed on WhatsApp are not affected.
         </p>
       </div>

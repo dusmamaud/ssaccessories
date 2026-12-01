@@ -15,8 +15,9 @@
 //  - The top-level order document id is a random auto-ID: unguessable, so
 //    a single `get` is the guest tracking link. Order numbers
 //    (O-YYYYMMDD-####) are human references, not secrets.
-//  - Admin = an `admins/{uid}` document (created in the console). No
-//    client can create one.
+//  - Admin = an `admins/{uid}` document with the boolean field
+//    `isAdmin: true` (created in the console). A doc without
+//    isAdmin == true is NOT an admin. No client can create one.
 //  - Per-item shape inside `items` cannot be loop-checked in rules (no
 //    iteration in the rules language) — the list size + top-level types
 //    are enforced here; item shape is validated client-side in
@@ -37,7 +38,8 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isAdmin == true;
     }
 
     // Field allowlist helper: required fields must be present, and no
@@ -48,7 +50,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(allowed);
     }
 
-    // ── Admins: presence of the doc = admin. Console-only writes. ──────
+    // ── Admins: the doc must carry the boolean `isAdmin: true`. Console-only writes. ──
     match /admins/{uid} {
       allow get: if isOwner(uid);
       allow list, create, update, delete: if false;

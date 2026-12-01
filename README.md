@@ -36,7 +36,7 @@ Live: https://ssaccessories.pages.dev
 - `/signup`, `/login` — retailer accounts (email + password, or Google; phone is mandatory)
 - `/order-success` — confirmation + guest account invite + tracking link
 - `/my-orders` — signed-in order history; guest order tracking by order id
-- `/admin` — owner dashboard: orders (newest first), status change, retailer list (Firebase Auth login + `admins/{uid}` doc)
+- `/admin` — owner dashboard: orders (newest first), status change, retailer list (Firebase Auth login + `admins/{uid}` doc with `isAdmin: true`)
 - `/keystatic` — CMS admin (needs the Keystatic Cloud project to exist)
 
 ## Develop

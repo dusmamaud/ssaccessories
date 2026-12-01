@@ -12,7 +12,8 @@
 //     auto-ID is random + unguessable, so it doubles as the guest
 //     tracking link. `orderNo` (O-YYYYMMDD-####) is the human reference.
 //   retailers/{phoneE164}      — phone-keyed record for guest retailers
-//   admins/{uid}               — empty doc; presence = this user is an admin
+//   admins/{uid}               — { isAdmin: true } (boolean); only a doc
+//     with isAdmin == true is an admin — presence alone is NOT enough.
 //
 // Prices are denormalized into each order (priceAtOrder) so a later price
 // change never rewrites history. Rules forbid the client from writing
@@ -397,13 +398,15 @@ export async function signOutUser(): Promise<void> {
 
 // ── Admin ───────────────────────────────────────────────────────────────
 
-/** True when an `admins/{uid}` doc exists (created in the Firebase console). */
+/** True only when the `admins/{uid}` doc has the boolean `isAdmin: true`
+ *  (set in the Firebase console — a doc without it, or with `false`, is
+ *  NOT an admin). Presence alone is not enough. */
 export async function isAdminUser(uid: string): Promise<boolean> {
   const d = getFirestoreDb();
   if (!d) return false;
   try {
     const snap = await getDoc(doc(d, 'admins', uid));
-    return snap.exists();
+    return snap.exists() && snap.data()?.isAdmin === true;
   } catch (err) {
     console.error('isAdminUser failed:', err);
     return false;
