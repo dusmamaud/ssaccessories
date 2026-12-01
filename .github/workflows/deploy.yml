@@ -11,6 +11,17 @@
 #
 # NOTE: cloudflare/pages-action was deprecated and removed by Cloudflare —
 # deploys now go through wrangler-action (`wrangler pages deploy`).
+#
+# IMAGE CACHE: every CI runner is a fresh VM, so without caching Astro
+# re-optimizes all ~380 source images (3360 AVIF/WebP/JPG variants) on
+# every push — that is most of the ~11 min build. The "Restore Astro image
+# cache" step below caches `node_modules/.astro` (Astro/sharp's own cache,
+# keyed by image bytes + lockfile) between runs, so only changed images
+# are re-processed; the rest come from cache. Verified 2026-12-01: `pnpm
+# install --frozen-lockfile` does NOT wipe `node_modules/.astro` (unlike
+# `npm ci`), so restoring after install is safe. First build after adding
+# this primes the cache and stays slow; later builds get much faster.
+# GitHub cache limits: 10 GB per repo, entries expire after 7 days unused.
 name: Deploy to Cloudflare Pages
 
 on:
@@ -30,6 +41,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Restore Astro image cache
+        # Restored AFTER install on purpose (see header note): pnpm keeps
+        # node_modules/.astro, so the cache survives install and is ready
+        # before the build. actions/cache saves the updated cache at job end.
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.astro
+          key: astro-images-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'src/assets/images/**') }}
+          restore-keys: |
+            astro-images-${{ runner.os }}-
       - name: Build (with Firebase config)
         # The PUBLIC_FIREBASE_* values are PUBLIC browser config (Firebase
         # web apiKey etc. — security lives in firestore.rules, not in
