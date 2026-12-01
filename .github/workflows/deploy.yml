@@ -24,6 +24,15 @@
 # GitHub cache limits: 10 GB per repo, entries expire after 7 days unused.
 name: Deploy to Cloudflare Pages
 
+# If a new push lands while a deploy is still running (e.g. several quick
+# Keystatic edits), cancel the old run and deploy only the latest state —
+# so rapid edits produce one deploy, not one per edit. A cancelled run
+# never breaks the live site: Cloudflare Pages only swaps in a deployment
+# once its upload completes, so the previous deployment stays live.
+concurrency:
+  group: deploy
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main]
