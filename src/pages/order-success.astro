@@ -20,7 +20,7 @@ const gEmail = params.get('email') ?? '';
 ---
 
 <BaseLayout title="Order placed — SS Accessories">
-  <div class="mx-auto mt-10 max-w-xl rounded-xl border border-line bg-white p-8 text-center">
+  <div class="mx-auto mt-10 max-w-xl rounded-xl border border-line bg-card p-8 text-center">
     <p class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-light text-brand-ink">
       <Check size={32} weight="bold" />
     </p>
@@ -52,7 +52,7 @@ const gEmail = params.get('email') ?? '';
 
     {
       FIREBASE_CONFIGURED && trackId && (
-        <div class="mt-6 rounded-xl border border-line bg-slate-50 p-4 text-left">
+        <div class="mt-6 rounded-xl border border-line bg-white p-4 text-left">
           <p class="text-sm font-semibold text-ink-black">Track this order</p>
           <p class="mt-1 text-sm text-ink">
             Save this tracking link — it opens your order status without signing
@@ -108,7 +108,7 @@ const gEmail = params.get('email') ?? '';
       </a>
       <a
         href="/my-orders"
-        class="rounded-lg border border-line px-5 py-2.5 font-semibold text-ink-black transition hover:bg-slate-50"
+        class="rounded-lg border border-line px-5 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100"
       >
         View my orders
       </a>

@@ -328,7 +328,7 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
         <h2 class="reveal text-xl font-bold text-ink-black">Offers</h2>
         <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {liveOffers.map((o) => (
-            <article class="reveal overflow-hidden rounded-xl border border-line bg-white">
+            <article class="reveal overflow-hidden rounded-xl border border-line bg-card">
               {o.data.image && (
                 <Picture
                   src={o.data.image}
@@ -372,7 +372,7 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
           {whyCards.map((card) => {
             const Icon = WHY_ICONS[card.icon ?? 'inr'] ?? CurrencyInr;
             return (
-              <div class="reveal rounded-xl border border-line bg-white p-5">
+              <div class="reveal rounded-xl border border-line bg-card p-5">
                 <p class="text-brand-ink">
                   {
                     card.icon === 'whatsapp' ? (
@@ -395,7 +395,7 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
   <!-- How ordering works -->
   {
     home.showHow !== false && (
-      <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-white p-6">
+      <section id="how-ordering-works" class="mt-12 scroll-mt-20 rounded-xl border border-line bg-card p-6">
         <h2 class="reveal text-xl font-bold text-ink-black">{howTitle}</h2>
         <ol class="mt-4 grid gap-4 text-sm leading-relaxed sm:grid-cols-3">
           {howSteps.map((step, i) => (
@@ -417,7 +417,7 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
         <h2 class="reveal text-xl font-bold text-ink-black">What retailers say</h2>
         <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {testimonials.map((t) => (
-            <figure class="reveal rounded-xl border border-line bg-white p-5">
+            <figure class="reveal rounded-xl border border-line bg-card p-5">
               <blockquote class="text-sm leading-relaxed text-ink">
                 “{t.data.text}”
               </blockquote>

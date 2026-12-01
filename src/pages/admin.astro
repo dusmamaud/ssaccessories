@@ -16,7 +16,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
   {
     !FIREBASE_CONFIGURED ? (
-      <div class="reveal mt-6 rounded-xl border border-line bg-white p-6">
+      <div class="reveal mt-6 rounded-xl border border-line bg-card p-6">
         <p class="text-lg font-semibold text-ink-black">Firebase not configured yet</p>
         <p class="mt-1 leading-relaxed text-ink">
           Connect a Firebase project (see <code>FIREBASE_SETUP.md</code> in the
@@ -30,7 +30,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
     ) : (
       <>
         {/* Login */}
-        <div id="admin-login" class="reveal mt-6 max-w-md rounded-xl border border-line bg-white p-6">
+        <div id="admin-login" class="reveal mt-6 max-w-md rounded-xl border border-line bg-card p-6">
           <h2 class="text-lg font-bold text-ink-black">Owner sign in</h2>
           <p class="mt-1 text-sm text-ink">
             Sign in with the owner's Firebase Auth account to see orders.
@@ -77,14 +77,14 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             <button
               type="button"
               id="admin-signout"
-              class="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink-black transition hover:bg-slate-50"
+              class="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink-black transition hover:bg-slate-100"
             >
               Sign out
             </button>
             <button
               type="button"
               id="admin-refresh"
-              class="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink-black transition hover:bg-slate-50"
+              class="rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-ink-black transition hover:bg-slate-100"
             >
               Refresh
             </button>
@@ -181,14 +181,14 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
         const list = filter === 'all' ? ordersCache : ordersCache.filter((o) => o.status === filter);
         if (list.length === 0) {
           ordersEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No orders yet.</p>';
+            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No orders yet.</p>';
           return;
         }
         ordersEl.innerHTML = '';
         for (const order of list) {
           const [label, cls] = statusBadge(order.status);
           const card = document.createElement('div');
-          card.className = 'rounded-xl border border-line bg-white p-5';
+          card.className = 'rounded-xl border border-line bg-card p-5';
           const itemsHtml = (order.items ?? [])
             .map(
               (it) =>
@@ -234,13 +234,13 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
         const list = [...byNumber.values()].sort((a, b) => b.orders - a.orders);
         if (list.length === 0) {
           retailersEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No retailers yet.</p>';
+            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No retailers yet.</p>';
           return;
         }
         retailersEl.innerHTML = '';
         for (const r of list) {
           const card = document.createElement('div');
-          card.className = 'flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-4';
+          card.className = 'flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4';
           card.innerHTML = `
             <p class="font-semibold text-ink-black">${r.name ?? '—'}${r.shop ? ` · ${r.shop}` : ''}</p>
             <a class="text-sm text-brand-ink hover:underline" href="https://wa.me/${r.number}" target="_blank" rel="noopener">+${r.number}</a>

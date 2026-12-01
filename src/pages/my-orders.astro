@@ -15,7 +15,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
   {
     !FIREBASE_CONFIGURED ? (
-      <p class="reveal mt-6 rounded-xl border border-line bg-white p-6 text-center text-ink">
+      <p class="reveal mt-6 rounded-xl border border-line bg-card p-6 text-center text-ink">
         Order history is not set up yet — the shop is still connecting its
         records. Your orders placed on WhatsApp are safe with the shop.
       </p>
@@ -29,7 +29,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
         {/* Signed-out state: sign in, or track one order by its ID */}
         <div id="my-orders-signedout" class="hidden">
-          <div class="mt-6 max-w-xl rounded-xl border border-line bg-white p-5">
+          <div class="mt-6 max-w-xl rounded-xl border border-line bg-card p-5">
             <h2 class="text-lg font-bold text-ink-black">Track an order</h2>
             <p class="mt-1 text-sm text-ink">
               Paste the tracking ID from your order confirmation page. Signed
@@ -90,7 +90,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       function orderCard(order: OrderDoc): HTMLDivElement {
         const [label, cls] = statusLabel(order.status);
         const card = document.createElement('div');
-        card.className = 'rounded-xl border border-line bg-white p-5';
+        card.className = 'rounded-xl border border-line bg-card p-5';
         const itemsHtml = order.items
           .map(
             (it) =>
@@ -121,12 +121,12 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           const orders = await getMyOrders(user.uid);
           if (orders === null) {
             listEl.innerHTML =
-              '<p class="rounded-xl border border-line bg-white p-6 text-center text-red-600">Could not load orders — please try again.</p>';
+              '<p class="rounded-xl border border-line bg-card p-6 text-center text-red-600">Could not load orders — please try again.</p>';
             return;
           }
           if (orders.length === 0) {
             listEl.innerHTML =
-              '<p class="rounded-xl border border-line bg-white p-6 text-center text-ink">No orders yet — your orders will appear here once you place one.</p>';
+              '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No orders yet — your orders will appear here once you place one.</p>';
             return;
           }
           listEl.innerHTML = '';
