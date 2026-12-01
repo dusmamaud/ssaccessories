@@ -4,9 +4,10 @@
 // works, testimonials, WhatsApp CTA. All copy comes from the Keystatic
 // "Homepage" singleton (src/content/homepage.yaml) with the previous
 // hardcoded text as fallback — an empty field never renders a blank section.
-// Images: <Picture> AVIF → WebP → JPG fallback (Astro generates all three
-// at build time from the one JPG the owner uploads in Keystatic).
-import { Picture } from 'astro:assets';
+// Images: <picture> AVIF → WebP → JPG → original fallback (Astro generates
+// the three formats at build time from the one image the owner uploads in
+// Keystatic; the <img> src stays the original file).
+import { Picture, getImage } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProductCard from '../components/ProductCard.astro';
@@ -48,6 +49,21 @@ const heroSubtitle =
   'For retailers — browse the catalogue, fill your cart, and order on WhatsApp. Every order is confirmed on the phone.';
 const heroButtonText = home.heroButtonText ?? 'Browse all products';
 const heroButtonLink = home.heroButtonLink ?? '/search';
+
+// Hero <picture>: AVIF → WebP → JPG → original fallback. Astro (sharp)
+// generates the three formats at build time from the one image the owner
+// uploads in Keystatic; the <img> src stays the original file, so a browser
+// that supports none of the three still shows the hero.
+const heroSrc = async (format: 'avif' | 'webp' | 'jpg', width: number) =>
+  (await getImage({ src: home.heroImage!, format, width, height: Math.round((width * 3) / 4) })).src;
+const heroPic = home.heroImage
+  ? {
+      original: home.heroImage.src,
+      avif: `${await heroSrc('avif', 600)} 600w, ${await heroSrc('avif', 1000)} 1000w`,
+      webp: `${await heroSrc('webp', 600)} 600w, ${await heroSrc('webp', 1000)} 1000w`,
+      jpg: `${await heroSrc('jpg', 600)} 600w, ${await heroSrc('jpg', 1000)} 1000w`,
+    }
+  : null;
 const whyTitle = home.whyTitle ?? 'Why SS Accessories';
 const howTitle = home.howTitle ?? 'How ordering works';
 const ctaHeading = home.ctaHeading ?? 'Placing a bulk order? Send it on WhatsApp.';
@@ -139,19 +155,21 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
               </a>
             </div>
             <div class="overflow-hidden rounded-2xl border border-line bg-white">
-              <Picture
-                src={home.heroImage}
-                alt={`${settings.shopName} — wholesale products`}
-                width={1000}
-                height={750}
-                formats={['avif', 'webp']}
-                fallbackFormat="jpg"
-                widths={[600, 1000]}
-                sizes="(max-width: 768px) 100vw, 50vw"
-                loading="eager"
-                fetchpriority="high"
-                class="aspect-[4/3] w-full object-cover"
-              />
+              <picture>
+                <source srcset={heroPic!.avif} sizes="(max-width: 768px) 100vw, 50vw" type="image/avif" />
+                <source srcset={heroPic!.webp} sizes="(max-width: 768px) 100vw, 50vw" type="image/webp" />
+                <img
+                  src={heroPic!.original}
+                  srcset={heroPic!.jpg}
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                  width={1000}
+                  height={750}
+                  alt={`${settings.shopName} — wholesale products`}
+                  loading="eager"
+                  fetchpriority="high"
+                  class="aspect-[4/3] w-full object-cover"
+                />
+              </picture>
             </div>
           </div>
         ) : (
