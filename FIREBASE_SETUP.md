@@ -35,19 +35,20 @@ account/order pages show a clean "coming soon" state.
 1. Left menu → **Project settings** (gear icon) → **Your apps** →
    **Web app** (`</>` icon) → nickname `ss-accessories-web` → **Register
    app** (do NOT tick Firebase Hosting).
-2. Copy the `firebaseConfig` values into the Cloudflare Pages project
-   `ssaccessories` → **Settings → Environment variables → Production**:
-   - `PUBLIC_FIREBASE_API_KEY` ← `apiKey`
-   - `PUBLIC_FIREBASE_AUTH_DOMAIN` ← `authDomain`
-   - `PUBLIC_FIREBASE_PROJECT_ID` ← `projectId`
-   - `PUBLIC_FIREBASE_STORAGE_BUCKET` ← `storageBucket`
-   - `PUBLIC_FIREBASE_MESSAGING_SENDER_ID` ← `messagingSenderId`
-   - `PUBLIC_FIREBASE_APP_ID` ← `appId`
-3. These values are **public** — they are safe to ship in the browser
-   (security lives in `firestore.rules`, not in the keys). Never paste
-   a **service account key** anywhere here — the site does not use one.
-4. Redeploy the Pages site (or push any commit) so the new variables are
-   baked into the build.
+2. Copy the `firebaseConfig` values into the `env:` block of the
+   **Build** step in `.github/workflows/deploy.yml` (the site is built
+   in GitHub Actions — that is where the values must be, because Astro
+   inlines `PUBLIC_FIREBASE_*` at build time). The values are **public**
+   — they are safe to ship in the browser (security lives in
+   `firestore.rules`, not in the keys). Never paste a **service account
+   key** anywhere here — the site does not use one.
+3. NOTE: setting the same values as Cloudflare Pages dashboard env vars
+   does NOT work for this site — the dashboard vars never reach the
+   GitHub Actions build, so the site stays in "not configured" state.
+   (Verified live 2026-12-01: dashboard vars set, deploy green, yet
+   signup still showed "coming soon" until the values moved into the
+   workflow.)
+4. Push any commit to redeploy — the new build bakes the config in.
 
 ## 5. Deploy the security rules
 
