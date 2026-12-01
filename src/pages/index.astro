@@ -216,12 +216,15 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
     <div class="mx-auto mt-2.5 h-px w-[213px] bg-ink-black" aria-hidden="true"></div>
     <div class="mt-9 grid grid-cols-3 gap-x-3 gap-y-7 sm:mt-10 sm:grid-cols-4 sm:gap-x-8 sm:gap-y-10 lg:grid-cols-5">
       {
-        categories.map((c) => (
+        categories.map((c) => {
+          // Homepage circle image only; falls back to the category cover.
+          const img = c.data.homeCover ?? c.data.cover;
+          return (
           <a href={`/category/${c.id}/`} class="block" title={c.data.name}>
             <span class="block aspect-square w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100">
-              {c.data.cover ? (
+              {img ? (
                 <Picture
-                  src={c.data.cover}
+                  src={img}
                   alt={c.data.name}
                   width={300}
                   height={300}
@@ -241,7 +244,8 @@ const WHY_ICONS: Record<string, typeof CurrencyInr> = {
               {c.data.name}
             </h3>
           </a>
-        ))
+          );
+        })
       }
     </div>
     <div class="mt-10 text-center sm:mt-12">

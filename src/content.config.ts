@@ -44,6 +44,10 @@ const categories = defineCollection({
       slug: z.string().optional(),
       description: z.string().optional(),
       cover: image().optional(),
+      // Homepage circle image only — the category detail page keeps
+      // using `cover` (banner fallback + OG image). When set, the
+      // homepage circle shows homeCover and the detail page is untouched.
+      homeCover: image().optional(),
       bannerImage: image().optional(),
       bannerHeadline: z.string().optional(),
       bannerText: z.string().optional(),
