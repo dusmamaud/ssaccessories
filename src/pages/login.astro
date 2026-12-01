@@ -6,8 +6,9 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
-const params = Astro.url.searchParams;
-const next = params.get('next') ?? '/my-orders';
+// NOTE: `?next=` is read client-side (see the <script> below), not in
+// frontmatter — this is a static prerendered build, so Astro.url has no
+// query string at build time.
 ---
 
 <BaseLayout title="Sign in — SS Accessories">
@@ -55,7 +56,7 @@ const next = params.get('next') ?? '/my-orders';
           Continue with Google
         </button>
 
-        <div class="my-5 flex items-center gap-3 text-xs text-slate-400">
+        <div class="my-5 flex items-center gap-3 text-xs text-slate-500">
           <span class="h-px flex-1 bg-line"></span> or with email <span class="h-px flex-1 bg-line"></span>
         </div>
 
@@ -103,19 +104,22 @@ const next = params.get('next') ?? '/my-orders';
 
         <p class="mt-4 text-center text-sm text-ink">
           No account yet?{' '}
-          <a href={`/signup?next=${encodeURIComponent(next)}`} class="font-semibold text-brand-ink hover:underline">
+          <a id="create-account-link" href="/signup" class="font-semibold text-brand-ink hover:underline">
             Create one
           </a>
         </p>
       </div>
 
-  <div id="login-config" data-next={next} hidden></div>
-
   <script>
     import { signInWithEmail, signInWithGoogle, completeGoogleRedirect } from '../lib/firebase';
     import { el } from '../lib/dom';
 
-    const next = el<HTMLDivElement>('login-config').dataset.next ?? '/my-orders';
+    // `?next=` only exists at visit time, never at build time — read it here.
+    // Only same-site relative paths are accepted (no open redirect).
+    const rawNext = new URLSearchParams(location.search).get('next') ?? '';
+    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders';
+    const createLink = document.getElementById('create-account-link') as HTMLAnchorElement | null;
+    if (createLink) createLink.href = `/signup?next=${encodeURIComponent(next)}`;
 
     function goNext(): void {
       window.location.href = next;

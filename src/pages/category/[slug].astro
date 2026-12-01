@@ -221,7 +221,7 @@ const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
         <nav id="category-pagination" aria-label="Category pages" class="mt-8 flex flex-wrap items-center justify-center gap-2">
           {totalPages > 1 && (
             <>
-              <span class="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-slate-400">
+              <span class="rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold text-slate-500">
                 ← Prev
               </span>
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) =>
@@ -313,7 +313,7 @@ const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
       const price = p.price != null ? formatINR(p.price) : 'Price on request';
       const was =
         p.wasPrice != null
-          ? ` <span class="text-sm font-medium text-slate-400 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
+          ? ` <span class="text-sm font-medium text-slate-500 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
           : '';
       const moq = p.moq != null ? `<p class="mt-0.5 text-xs font-medium text-ink">MOQ: ${p.moq}</p>` : '';
       const loading = i < 12 ? 'eager' : 'lazy';
@@ -400,7 +400,7 @@ const categoryJson = JSON.stringify(pageData).replace(/</g, '\\u003c');
       ) => {
         const cls =
           'rounded-lg border border-line bg-white px-3.5 py-2 text-sm font-semibold transition hover:border-brand';
-        if (opts.disabled) return `<span class="${cls} text-slate-400">${label}</span>`;
+        if (opts.disabled) return `<span class="${cls} text-slate-500">${label}</span>`;
         if (opts.current)
           return `<span aria-current="page" class="rounded-lg bg-brand px-3.5 py-2 text-sm font-bold text-black">${label}</span>`;
         const href = n === 1 ? base : `${base}?page=${n}`;

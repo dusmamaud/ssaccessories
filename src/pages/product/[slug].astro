@@ -184,7 +184,7 @@ const waQuote = ownerWa
       {
         eff.wasPrice != null && (
           <p class="mt-1 text-sm text-ink">
-            <span class="text-slate-400 line-through">{formatINR(eff.wasPrice)}</span>{' '}
+            <span class="text-slate-500 line-through">{formatINR(eff.wasPrice)}</span>{' '}
             <span class="font-bold text-brand-ink">Offer price</span>
             {eff.offerEndsOn && ` — valid till ${formatDateShort(eff.offerEndsOn)}`}
           </p>
@@ -192,7 +192,7 @@ const waQuote = ownerWa
       }
       {
         eff.price != null && p.mrp != null && p.mrp > eff.price && (
-          <p class="mt-1 text-xs text-slate-400">
+          <p class="mt-1 text-xs text-slate-500">
             MRP <span class="line-through">{formatINR(p.mrp)}</span>
           </p>
         )

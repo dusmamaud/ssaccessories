@@ -181,7 +181,7 @@ const maxPrice = priced.length ? Math.max(...priced) : 0;
       const price = p.price != null ? formatINR(p.price) : 'Price on request';
       const was =
         p.wasPrice != null
-          ? ` <span class="text-sm font-medium text-slate-400 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
+          ? ` <span class="text-sm font-medium text-slate-500 line-through">${formatINR(p.wasPrice)}</span> <span class="text-xs font-bold text-brand-ink">Offer</span>`
           : '';
       const moq = p.moq != null ? `<p class="mt-0.5 text-xs font-medium text-ink">MOQ: ${p.moq}</p>` : '';
       const loading = i < 12 ? 'eager' : 'lazy';
