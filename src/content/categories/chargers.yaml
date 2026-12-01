@@ -1,4 +1,5 @@
 name: All Types of Chargers
 description: USB-C chargers and power adapters for retailers.
 cover: '@assets/images/categories/chargers.jpg'
+homeCover: '@assets/images/categories/chargers-home.jpg'
 bannerImage: '@assets/images/categories/banner-chargers.jpg'

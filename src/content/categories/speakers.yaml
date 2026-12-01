@@ -1,4 +1,5 @@
 name: Bluetooth & Tower Speakers
 description: Portable Bluetooth speakers for every budget.
 cover: '@assets/images/categories/speakers.jpg'
+homeCover: '@assets/images/categories/speakers-home.jpg'
 bannerImage: '@assets/images/categories/banner-speakers.jpg'
