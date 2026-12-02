@@ -4,6 +4,13 @@
 /site.webmanifest
   Content-Type: application/manifest+json
 
+# Service worker script itself must never be cached — otherwise users
+# can get stuck on an old worker after a deploy.
+# (The SW also enforces this for its own updates via skipWaiting +
+# versioned cache names.)
+/sw.js
+  Cache-Control: no-cache
+
 # Hashed build assets (/_astro/*) are content-addressed, so they never
 # change under the same URL — cache them for a year, immutable.
 # (Keystatic admin JS lives here too; it is hashed the same way.)

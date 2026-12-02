@@ -17,9 +17,9 @@ const isShop = currentPath.startsWith('/search') || currentPath.startsWith('/cat
 
 const items = [
   { label: 'Home', href: '/', icon: House, active: isCurrent('/') },
-  { label: 'Shop', href: '/search', icon: Storefront, active: isShop },
-  { label: 'Order', href: '/my-orders', icon: ClipboardText, active: isCurrent('/my-orders') },
-  { label: 'Cart', href: '/cart', icon: ShoppingCart, active: isCurrent('/cart'), badge: true },
+  { label: 'Shop', href: '/search/', icon: Storefront, active: isShop },
+  { label: 'Order', href: '/my-orders/', icon: ClipboardText, active: isCurrent('/my-orders') },
+  { label: 'Cart', href: '/cart/', icon: ShoppingCart, active: isCurrent('/cart'), badge: true },
 ];
 ---
 
@@ -32,6 +32,7 @@ const items = [
       items.map((item) => (
         <a
           href={item.href}
+          data-astro-prefetch
           aria-current={item.active ? 'page' : undefined}
           class={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] leading-none ${
             item.active ? 'font-bold text-brand-ink' : 'font-medium text-slate-500'

@@ -73,9 +73,9 @@ const ownerWa = ownerWhatsApp(settings);
               </button>
               <p class="mt-2 text-center text-sm text-ink">
                 Have an account?{' '}
-                <a href="/login?next=/cart" class="font-semibold text-brand-ink hover:underline">Sign in</a>
+                <a href="/login/?next=/cart/" data-astro-prefetch class="font-semibold text-brand-ink hover:underline">Sign in</a>
                 {' '}or{' '}
-                <a href="/signup?next=/cart" class="font-semibold text-brand-ink hover:underline">create one</a>
+                <a href="/signup/?next=/cart/" data-astro-prefetch class="font-semibold text-brand-ink hover:underline">create one</a>
                 {' '}— order history, tracking, faster reorders.
               </p>
             </div>
@@ -327,13 +327,13 @@ const ownerWa = ownerWhatsApp(settings);
         row.innerHTML = `
           ${photo}
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-ink-black">${item.name}</p>
+            <p class="line-clamp-2 break-words text-sm font-semibold text-ink-black">${item.name}</p>
             <p class="text-sm text-slate-500">${priceText} each</p>
-            <div class="mt-2 flex items-center gap-2">
-              <button type="button" data-dec="${item.slug}" aria-label="Decrease quantity" class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-100">−</button>
-              <span class="w-8 text-center text-sm font-semibold text-ink-black">${item.qty}</span>
-              <button type="button" data-inc="${item.slug}" aria-label="Increase quantity" class="flex h-8 w-8 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-100">+</button>
-              <span class="ml-auto text-sm font-bold text-ink-black">${lineTotal}</span>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" data-dec="${item.slug}" aria-label="Decrease quantity" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-100">−</button>
+              <span class="w-8 shrink-0 text-center text-sm font-semibold text-ink-black">${item.qty}</span>
+              <button type="button" data-inc="${item.slug}" aria-label="Increase quantity" class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line text-lg font-bold text-ink-black hover:bg-slate-100">+</button>
+              <span class="ml-auto shrink-0 text-sm font-bold text-ink-black">${lineTotal}</span>
             </div>
           </div>
           <button type="button" data-remove="${item.slug}" aria-label="Remove item" class="self-start rounded p-1 text-xl leading-none text-slate-500 hover:text-red-600">&times;</button>

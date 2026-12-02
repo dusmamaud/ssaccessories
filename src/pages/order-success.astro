@@ -81,7 +81,7 @@ const settings = await getSettings();
           </p>
           <a
             id="guest-signup"
-            href="/signup"
+            href="/signup/" data-astro-prefetch
             class="mt-4 block w-full rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-black transition hover:bg-brand-dark"
           >
             Create my account
@@ -102,7 +102,7 @@ const settings = await getSettings();
         Continue shopping
       </a>
       <a
-        href="/my-orders"
+        href="/my-orders/" data-astro-prefetch
         class="rounded-lg border border-line px-5 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100"
       >
         View my orders
@@ -141,9 +141,9 @@ const settings = await getSettings();
           name: qs.get('name') ?? '',
           phone: qs.get('phone') ?? '',
           ...(qs.get('email') ? { email: qs.get('email') as string } : {}),
-          next: '/my-orders',
+          next: '/my-orders/',
         });
-        link.href = `/signup?${params.toString()}`;
+        link.href = `/signup/?${params.toString()}`;
         box.classList.remove('hidden');
       }
     }

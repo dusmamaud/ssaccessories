@@ -4,7 +4,7 @@ heroSubtitle: >-
   For retailers — browse the catalogue, fill your cart, and order on WhatsApp.
   Every order is confirmed on the phone.
 heroButtonText: Browse all products
-heroButtonLink: /search
+heroButtonLink: /search/
 heroEnabled: true
 showFeatured: true
 showNewArrivals: true

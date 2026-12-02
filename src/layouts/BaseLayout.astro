@@ -6,6 +6,7 @@ import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import BottomNav from '../components/BottomNav.astro';
+import CookieBanner from '../components/CookieBanner.astro';
 import { X } from '@phosphor-icons/react';
 import BrandIcon from '../components/icons/BrandIcon.astro';
 import { getSettings, ownerWhatsApp } from '../lib/settings';
@@ -127,6 +128,7 @@ const showAnnouncement =
     </main>
     <Footer settings={settings} />
     <BottomNav />
+    <CookieBanner />
     {/* Spacer so the fixed mobile bottom nav never covers the footer's
         bottom edge when scrolled to the very bottom. */}
     <div class="h-14 sm:hidden" aria-hidden="true"></div>
@@ -151,6 +153,17 @@ const showAnnouncement =
         cartCount,
         type CartItem,
       } from '../lib/cart';
+
+      // ── Service worker (production only — a dev SW would serve stale
+      //    cached chunks and break HMR; localhost preview is a secure
+      //    context, so it registers fine there too when built) ────────
+      if ('serviceWorker' in navigator && import.meta.env.PROD) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch((err) => {
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
 
       // ── Announcement bar: hide when expired, remember dismissals ────
       const bar = document.getElementById('announcement-bar');

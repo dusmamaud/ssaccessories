@@ -193,7 +193,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
         <p class="mt-4 text-center text-sm text-ink">
           Already have an account?{' '}
-          <a id="signin-link" href="/login" class="font-semibold text-brand-ink hover:underline">
+          <a id="signin-link" href="/login/" data-astro-prefetch class="font-semibold text-brand-ink hover:underline">
             Sign in
           </a>
         </p>
@@ -209,7 +209,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
     // time, never at build time — read them here. Only same-site relative
     // paths are accepted for `next` (no open redirect).
     const rawNext = qs.get('next') ?? '';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders';
+    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders/';
     const isComplete = qs.get('complete') === '1';
 
     // Show the right form for this visit (?complete=1 is the Google
@@ -222,7 +222,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       signupWrap?.classList.add('hidden');
     }
     const signinLink = document.getElementById('signin-link') as HTMLAnchorElement | null;
-    if (signinLink) signinLink.href = `/login?next=${encodeURIComponent(next)}`;
+    if (signinLink) signinLink.href = `/login/?next=${encodeURIComponent(next)}`;
 
     // Prefill from the order-success invite (?name=&phone=&email=).
     const preName = qs.get('name') ?? '';
@@ -247,7 +247,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       const form = el<HTMLFormElement>('complete-form');
       void getAuthState().then(({ user, profile }) => {
         if (!user) {
-          window.location.href = `/login?next=${encodeURIComponent('/signup?complete=1')}`;
+          window.location.href = `/login/?next=${encodeURIComponent('/signup/?complete=1')}`;
           return;
         }
         if (profile?.phone) {
@@ -338,7 +338,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             return;
           }
           if (res.needsPhone) {
-            window.location.href = `/signup?complete=1&next=${encodeURIComponent(next)}`;
+            window.location.href = `/signup/?complete=1&next=${encodeURIComponent(next)}`;
             return;
           }
           goNext();
@@ -353,7 +353,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             return;
           }
           if (res.needsPhone) {
-            window.location.href = `/signup?complete=1&next=${encodeURIComponent(next)}`;
+            window.location.href = `/signup/?complete=1&next=${encodeURIComponent(next)}`;
             return;
           }
           goNext();

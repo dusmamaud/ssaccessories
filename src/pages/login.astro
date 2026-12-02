@@ -104,7 +104,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
 
         <p class="mt-4 text-center text-sm text-ink">
           No account yet?{' '}
-          <a id="create-account-link" href="/signup" class="font-semibold text-brand-ink hover:underline">
+          <a id="create-account-link" href="/signup/" data-astro-prefetch class="font-semibold text-brand-ink hover:underline">
             Create one
           </a>
         </p>
@@ -117,9 +117,9 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
     // `?next=` only exists at visit time, never at build time — read it here.
     // Only same-site relative paths are accepted (no open redirect).
     const rawNext = new URLSearchParams(location.search).get('next') ?? '';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders';
+    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders/';
     const createLink = document.getElementById('create-account-link') as HTMLAnchorElement | null;
-    if (createLink) createLink.href = `/signup?next=${encodeURIComponent(next)}`;
+    if (createLink) createLink.href = `/signup/?next=${encodeURIComponent(next)}`;
 
     function goNext(): void {
       window.location.href = next;
@@ -133,7 +133,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
         return;
       }
       if (res.needsPhone) {
-        window.location.href = `/signup?complete=1&next=${encodeURIComponent(next)}`;
+        window.location.href = `/signup/?complete=1&next=${encodeURIComponent(next)}`;
         return;
       }
       goNext();

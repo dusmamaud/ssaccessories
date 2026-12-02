@@ -101,12 +101,12 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     <nav aria-label="Categories" class="ml-2 hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {
         categories.map((c) => (
-          <a href={`/category/${c.id}/`} class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white">
+          <a href={`/category/${c.id}/`} data-astro-prefetch class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white">
             {c.id === 'earphones-neckband' ? 'Earphones' : c.data.name}
           </a>
         ))
       }
-      <a href="/search" class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-brand hover:bg-white/10">All products</a>
+      <a href="/search/" data-astro-prefetch class="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-brand hover:bg-white/10">All products</a>
     </nav>
 
     <div class="flex-1 lg:hidden"></div>
@@ -124,7 +124,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       )
     }
     <a
-      href="/search"
+      href="/search/" data-astro-prefetch
       aria-label="Search products"
       class="flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
     >
@@ -134,13 +134,13 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
         Logged out: Sign in / Sign up. Logged in: name + My orders + Logout. */}
     <span data-auth-out class="items-center gap-1 max-lg:hidden lg:flex">
       <a
-        href="/login"
+        href="/login/" data-astro-prefetch
         class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
       >
         Sign in
       </a>
       <a
-        href="/signup"
+        href="/signup/" data-astro-prefetch
         class="whitespace-nowrap rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-black transition hover:bg-brand-dark"
       >
         Sign up
@@ -148,7 +148,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     </span>
     <span data-auth-in class="hidden items-center gap-1 max-lg:hidden">
       <a
-        href="/my-orders"
+        href="/my-orders/" data-astro-prefetch
         aria-label="My orders"
         class="flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
       >
@@ -164,7 +164,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </button>
     </span>
     <a
-      href="/cart"
+      href="/cart/" data-astro-prefetch
       aria-label="Cart"
       class="relative flex h-10 w-10 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
     >
@@ -243,7 +243,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
         categories.map((c) => (
           <li>
             <a
-              href={`/category/${c.id}/`}
+              href={`/category/${c.id}/`} data-astro-prefetch
               aria-current={isCurrent(`/category/${c.id}/`) ? 'page' : undefined}
               class={`flex min-h-11 items-center rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent(`/category/${c.id}/`) ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
             >
@@ -254,7 +254,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       }
       <li>
         <a
-          href="/search"
+          href="/search/" data-astro-prefetch
           aria-current={isCurrent('/search') ? 'page' : undefined}
           class={`flex min-h-11 items-center rounded-lg px-3 py-2.5 text-base font-semibold ${isCurrent('/search') ? 'bg-brand-light text-brand-ink' : 'text-brand hover:bg-black/5'}`}
         >
@@ -267,7 +267,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     <ul class="mt-1 space-y-0.5">
       <li data-auth-out>
         <a
-          href="/login"
+          href="/login/" data-astro-prefetch
           class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
         >
           <User size={20} weight="bold" className="shrink-0" /> Sign in
@@ -275,7 +275,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
       <li data-auth-out>
         <a
-          href="/signup"
+          href="/signup/" data-astro-prefetch
           class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
         >
           <User size={20} weight="bold" className="shrink-0" /> Create account
@@ -283,7 +283,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
       <li data-auth-in class="hidden">
         <a
-          href="/my-orders"
+          href="/my-orders/" data-astro-prefetch
           aria-current={isCurrent('/my-orders') ? 'page' : undefined}
           class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/my-orders') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
         >
@@ -305,7 +305,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     <ul class="mt-1 space-y-0.5">
       <li>
         <a
-          href="/search"
+          href="/search/" data-astro-prefetch
           class="flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium text-ink-black hover:bg-black/5"
         >
           <MagnifyingGlass size={20} weight="bold" className="shrink-0" /> Search products
@@ -313,7 +313,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
       <li>
         <a
-          href="/my-orders"
+          href="/my-orders/" data-astro-prefetch
           aria-current={isCurrent('/my-orders') ? 'page' : undefined}
           class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/my-orders') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
         >
@@ -322,7 +322,7 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
       <li>
         <a
-          href="/cart"
+          href="/cart/" data-astro-prefetch
           aria-current={isCurrent('/cart') ? 'page' : undefined}
           class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/cart') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
         >
@@ -389,16 +389,29 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
 </style>
 
 <script>
-  import { onAuthChange, signOutUser } from '../lib/firebase';
-
   // ── Account state (Firebase Auth, client-side) ────────────────────────
   // Logged out: Sign in / Sign up. Logged in: first name + Logout.
   // Default markup is the logged-out state (works before JS runs, and
   // when Firebase is not configured yet).
+  //
+  // PERF (nav speed, 2026-12-02): Firebase Auth + Firestore is a ~700KB
+  // JS bundle. It used to be statically imported here, so EVERY page load
+  // downloaded + parsed it — even though almost all visitors are anonymous
+  // retailers who never sign in. Now we first check for a stored Firebase
+  // session (the `firebase:authUser:` key in localStorage, or the
+  // IndexedDB persistence DB the Firebase SDK uses by default) and only
+  // then dynamic-import the SDK. Anonymous visitors never download
+  // Firebase at all; signed-in users get the exact same header behaviour
+  // as before. (Firebase docs: "load services only when they're needed",
+  // dynamic import — firebase.google.com/docs/web/pwa.)
   const authOutEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-out]'));
   const authInEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-in]'));
   const authNameEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-name]'));
-  onAuthChange((user, profile) => {
+
+  function applyAuthState(
+    user: { displayName?: string | null; email?: string | null } | null,
+    profile: { name?: string } | null,
+  ) {
     const signedIn = !!user;
     // NOTE: toggling `hidden` alone is not enough on desktop — the
     // responsive `lg:flex` utility beats `hidden` in the cascade, so both
@@ -411,19 +424,65 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       el.classList.toggle('hidden', !signedIn);
       el.classList.toggle('lg:flex', signedIn);
     });
-    if (signedIn) {
+    if (signedIn && user) {
       const name = (profile?.name || user.displayName || user.email || 'My account').split(' ')[0];
       authNameEls.forEach((el) => {
         el.textContent = name;
       });
     }
-  });
-  document.querySelectorAll<HTMLElement>('[data-auth-logout]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      await signOutUser();
-      window.location.href = '/';
+  }
+
+  async function hasStoredFirebaseSession(): Promise<boolean> {
+    // localStorage persistence (the fallback Firebase tries after IndexedDB).
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith('firebase:authUser:')) return true;
+      }
+    } catch {
+      // Storage blocked — fall through to the IndexedDB check.
+    }
+    // IndexedDB persistence — the Firebase JS SDK default.
+    try {
+      if (!('indexedDB' in window)) return false;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('firebaseLocalStorageDb');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+        req.onblocked = () => reject(new Error('blocked'));
+      });
+      try {
+        const keys = await new Promise<unknown[]>((resolve, reject) => {
+          const tx = db.transaction('firebaseLocalStorage', 'readonly');
+          const store = tx.objectStore('firebaseLocalStorage');
+          const r = store.getAllKeys();
+          r.onsuccess = () => resolve(Array.from(r.result));
+          r.onerror = () => reject(r.error);
+        });
+        return keys.some((k) => typeof k === 'string' && k.startsWith('firebase:authUser:'));
+      } finally {
+        db.close();
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  hasStoredFirebaseSession()
+    .then(async (hasSession) => {
+      if (!hasSession) return; // anonymous visitor — header stays logged-out
+      const { onAuthChange, signOutUser } = await import('../lib/firebase');
+      onAuthChange((user, profile) => applyAuthState(user, profile));
+      document.querySelectorAll<HTMLElement>('[data-auth-logout]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await signOutUser();
+          window.location.href = '/';
+        });
+      });
+    })
+    .catch(() => {
+      // Session check failed — header simply stays in logged-out state.
     });
-  });
 
   // ── Mobile menu drawer ────────────────────────────────────────────────
   // Research: Shopify 2026 hamburger guide + Chrome navigation-drawer

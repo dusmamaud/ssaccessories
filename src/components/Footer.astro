@@ -139,7 +139,7 @@ const socials = [
           ))
         }
         <li>
-          <a href="/search" class="inline-flex items-center gap-1 font-semibold text-brand transition hover:underline">
+          <a href="/search/" data-astro-prefetch class="inline-flex items-center gap-1 font-semibold text-brand transition hover:underline">
             All products <ArrowRight size={14} weight="bold" />
           </a>
         </li>
@@ -156,17 +156,17 @@ const socials = [
           </a>
         </li>
         <li>
-          <a href="/my-orders" class="text-slate-300 transition hover:text-white">
+          <a href="/my-orders/" data-astro-prefetch class="text-slate-300 transition hover:text-white">
             My orders
           </a>
         </li>
         <li>
-          <a href="/search" class="text-slate-300 transition hover:text-white">
+          <a href="/search/" data-astro-prefetch class="text-slate-300 transition hover:text-white">
             Search products
           </a>
         </li>
         <li>
-          <a href="/cart" class="text-slate-300 transition hover:text-white">
+          <a href="/cart/" data-astro-prefetch class="text-slate-300 transition hover:text-white">
             View cart
           </a>
         </li>
@@ -210,6 +210,15 @@ const socials = [
           <a href="/cookie-policy/" class="text-slate-300 transition hover:text-white">
             Cookie Policy
           </a>
+        </li>
+        <li>
+          <button
+            type="button"
+            id="cookie-settings"
+            class="text-slate-300 transition hover:text-white"
+          >
+            Cookie Settings
+          </button>
         </li>
         <li>
           <a href="/return-policy/" class="text-slate-300 transition hover:text-white">
