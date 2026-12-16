@@ -68,12 +68,12 @@ jobs:
         # Cloudflare dashboard env vars never reach this build — the
         # dashboard vars alone leave the site in "not configured" state.
         env:
-          PUBLIC_FIREBASE_API_KEY: AIzaSyAh_6pOU06jDMI-agUuhJ3rHo-lKyP8ny4
-          PUBLIC_FIREBASE_AUTH_DOMAIN: ss-accessories-779ce.firebaseapp.com
-          PUBLIC_FIREBASE_PROJECT_ID: ss-accessories-779ce
-          PUBLIC_FIREBASE_STORAGE_BUCKET: ss-accessories-779ce.firebasestorage.app
-          PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "835342392066"
-          PUBLIC_FIREBASE_APP_ID: 1:835342392066:web:6b372a8a2d4e92ea76401b
+          PUBLIC_FIREBASE_API_KEY: AIzaSyB9lGVa2HR-5wtzJ-W6nQAUFt9czmWl7ec
+          PUBLIC_FIREBASE_AUTH_DOMAIN: ss-accessories-23520.firebaseapp.com
+          PUBLIC_FIREBASE_PROJECT_ID: ss-accessories-23520
+          PUBLIC_FIREBASE_STORAGE_BUCKET: ss-accessories-23520.firebasestorage.app
+          PUBLIC_FIREBASE_MESSAGING_SENDER_ID: "49667842786"
+          PUBLIC_FIREBASE_APP_ID: 1:49667842786:web:3141db87661100125574bb
         run: pnpm build
       - name: Create Pages project if missing
         # wrangler pages deploy does NOT auto-create the project (unlike the
