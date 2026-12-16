@@ -65,10 +65,17 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 2
         && request.resource.data.email is string
         && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^91[6-9][0-9]{9}$');
+        // '' = Google sign-in profile created before the mandatory
+        // phone-completion step; completeProfile() then updates it to a
+        // real number. Email signup always sends a real number.
+        && (request.resource.data.phone == ''
+          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'));
       allow update: if (isOwner(uid) || isAdmin())
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'phone', 'updatedAt']);
+          .hasOnly(['name', 'phone', 'updatedAt'])
+        // A phone being set must be a real number — never cleared to ''.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phone'])
+          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'));
       allow delete: if false;
 
       // Customer's own order history (mirror of their top-level orders).

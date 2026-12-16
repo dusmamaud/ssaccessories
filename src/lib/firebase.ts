@@ -354,7 +354,8 @@ async function afterGoogleSignIn(user: User): Promise<AuthResult> {
   const profile = await getCustomerProfile(user.uid);
   if (!profile) {
     await upsertCustomerProfile(user.uid, {
-      name: user.displayName ?? '',
+      // Rules require name size >= 2; Google displayName can be empty.
+      name: (user.displayName ?? '').trim().length >= 2 ? user.displayName!.trim() : 'Customer',
       email: user.email ?? '',
       phone: '',
       createdAt: serverTimestamp() as never,
