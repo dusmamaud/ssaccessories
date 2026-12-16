@@ -68,6 +68,13 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
               Sign in
             </button>
           </form>
+          <button
+            type="button"
+            id="admin-google"
+            class="mt-3 w-full rounded-lg border border-line bg-white px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100"
+          >
+            Continue with Google
+          </button>
         </div>
 
         {/* Dashboard */}
@@ -117,6 +124,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
   <script>
     import {
       signInWithEmail,
+      signInWithGoogle,
       signOutUser,
       isAdminUser,
       getAllOrders,
@@ -310,12 +318,41 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
         showPanel(email);
       });
 
-      // Restore the session (owner only — anyone else is signed out again).
+      async function checkAdmin(uid: string, email: string): Promise<void> {
+        const admin = await isAdminUser(uid);
+        if (admin) {
+          showPanel(email);
+          return;
+        }
+        // Say WHY instead of silently bouncing back to the login form:
+        // the usual causes are an admins doc whose ID is not this UID,
+        // or isAdmin saved as a string instead of boolean true.
+        loginError.textContent =
+          `Signed in as ${email}, but this account is not an admin yet. ` +
+          `In Firestore, the admins document ID must be exactly this UID: ${uid} ` +
+          `with field isAdmin (boolean) = true.`;
+        loginError.classList.remove('hidden');
+        await signOutUser();
+      }
+
+      document.getElementById('admin-google')?.addEventListener('click', async () => {
+        loginError.classList.add('hidden');
+        const res = await signInWithGoogle();
+        if (!res.ok) {
+          if (res.error !== '__redirect__') {
+            loginError.textContent = res.error;
+            loginError.classList.remove('hidden');
+          }
+          return;
+        }
+        await checkAdmin(res.user.uid, res.user.email ?? '');
+      });
+
+      // Restore the session (owner only — anyone else is signed out again,
+      // with the reason shown above).
       onAuthChange(async (user) => {
         if (!user?.email) return;
-        const admin = await isAdminUser(user.uid);
-        if (admin) showPanel(user.email);
-        else await signOutUser();
+        await checkAdmin(user.uid, user.email);
       });
     }
   </script>
