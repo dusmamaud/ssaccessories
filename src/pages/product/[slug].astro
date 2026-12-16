@@ -83,14 +83,17 @@ const settings = await getSettings();
 const ownerWa = ownerWhatsApp(settings);
 const eff = effectivePrice(p, p.price);
 const slabs = [...(p.priceSlabs ?? [])].sort((a, b) => a.minQty - b.minQty);
+const productUrl = 'https://ssaccessories.in/product/' + product.id + '/';
 const waEnquiry = ownerWa
   ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(
-      `Hi SS Accessories, I want to ask about ${p.name} (${eff.price != null ? formatINR(eff.price) : 'price on request'}).\nhttps://ssaccessories.in/product/${product.id}/`,
+      `Hi SS Accessories, I want to ask about ${p.name} (${eff.price != null ? formatINR(eff.price) : 'price on request'}).` +
+        '\n' +
+        productUrl,
     )}`
   : '';
 const waQuote = ownerWa
   ? `https://wa.me/${ownerWa}?text=${encodeURIComponent(
-      `Hi SS Accessories, I want a bulk quote for ${p.name}.\nhttps://ssaccessories.in/product/${product.id}/`,
+      `Hi SS Accessories, I want a bulk quote for ${p.name}.` + '\n' + productUrl,
     )}`
   : '';
 ---
