@@ -43,6 +43,10 @@ import {
   reauthenticateWithCredential,
   updatePassword,
   deleteUser,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  applyActionCode,
+  checkActionCode,
 } from 'firebase/auth';
 import {
   getFirestore,
@@ -494,6 +498,60 @@ export async function sendPasswordReset(
     const code = (err as { code?: string }).code ?? '';
     console.error('sendPasswordReset failed:', code);
     return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
+// ── Custom email action handler (/auth/action/) ─────────────────────────
+// Firebase email templates point here (Console → Authentication →
+// Templates → Customize action URL) so reset/verify links stay on
+// ssaccessories.in instead of the firebaseapp.com default handler.
+
+/** Validate a password-reset code; returns the account email. */
+export async function checkResetCode(
+  oobCode: string,
+): Promise<{ ok: boolean; email?: string; error?: string }> {
+  const a = getFirebaseAuth();
+  if (!a) return { ok: false, error: 'Firebase is not configured yet.' };
+  try {
+    const email = await verifyPasswordResetCode(a, oobCode);
+    return { ok: true, email };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('checkResetCode failed:', code);
+    return { ok: false, error: 'This link has expired or was already used. Please request a new one.' };
+  }
+}
+
+export async function completePasswordReset(
+  oobCode: string,
+  newPassword: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const a = getFirebaseAuth();
+  if (!a) return { ok: false, error: 'Firebase is not configured yet.' };
+  try {
+    await confirmPasswordReset(a, oobCode, newPassword);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('completePasswordReset failed:', code);
+    return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
+/** Apply a verifyEmail / recoverEmail action code. */
+export async function completeEmailAction(
+  oobCode: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const a = getFirebaseAuth();
+  if (!a) return { ok: false, error: 'Firebase is not configured yet.' };
+  try {
+    await checkActionCode(a, oobCode);
+    await applyActionCode(a, oobCode);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('completeEmailAction failed:', code);
+    return { ok: false, error: 'This link has expired or was already used. Please request a new one.' };
   }
 }
 

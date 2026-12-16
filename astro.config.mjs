@@ -28,7 +28,7 @@ export default defineConfig({
     sitemap({
       // Account / checkout / utility pages do not belong in search results.
       filter: (page) =>
-        !/\/(admin|login|signup|my-orders|account|cart|order-success|offline|keystatic)(\/|$)/.test(
+        !/\/(admin|login|signup|my-orders|account|cart|order-success|offline|keystatic|auth)(\/|$)/.test(
           new URL(page).pathname,
         ),
     }),

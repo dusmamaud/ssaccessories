@@ -40,6 +40,7 @@ const PRIVATE_PATHS = [
   '/login',
   '/signup',
   '/my-orders',
+  '/auth',
   '/account',
   '/cart',
   '/order-success',

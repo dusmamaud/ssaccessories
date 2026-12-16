@@ -1,0 +1,145 @@
+---
+// SS Accessories — custom Firebase email action handler.
+// Firebase email templates point here (Console → Authentication →
+// Templates → Customize action URL: https://ssaccessories.in/auth/action/)
+// so password-reset / email-verify links stay on our own domain instead
+// of ss-accessories-23520.firebaseapp.com. Handles mode=resetPassword,
+// verifyEmail and recoverEmail per Firebase's custom-email-handler docs.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Account action — SS Accessories">
+  <div class="mx-auto mt-10 max-w-md rounded-xl border border-line bg-card p-6">
+    <h1 id="action-title" class="text-2xl font-bold text-ink-black">Please wait…</h1>
+    <p id="action-message" class="mt-1 text-sm leading-relaxed text-ink">
+      Checking your link.
+    </p>
+
+    <form id="reset-form" class="mt-5 hidden space-y-3">
+      <div>
+        <label for="new-password" class="text-sm font-medium text-ink-black">
+          New password
+        </label>
+        <input
+          id="new-password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+          class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+        />
+      </div>
+      <div>
+        <label for="confirm-password" class="text-sm font-medium text-ink-black">
+          Confirm new password
+        </label>
+        <input
+          id="confirm-password"
+          type="password"
+          required
+          minlength="6"
+          autocomplete="new-password"
+          class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+        />
+      </div>
+      <p id="reset-error" class="hidden text-sm text-red-600"></p>
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+      >
+        Set new password
+      </button>
+    </form>
+
+    <a
+      id="action-continue"
+      href="/login/"
+      class="mt-5 hidden w-full rounded-lg bg-brand px-4 py-2.5 text-center font-semibold text-black transition hover:bg-brand-dark"
+    >
+      Continue to sign in
+    </a>
+  </div>
+
+  <script>
+    import {
+      checkResetCode,
+      completePasswordReset,
+      completeEmailAction,
+    } from '../../lib/firebase';
+    import { el } from '../../lib/dom';
+
+    const title = el<HTMLHeadingElement>('action-title');
+    const message = el<HTMLParagraphElement>('action-message');
+    const form = el<HTMLFormElement>('reset-form');
+    const errorEl = el<HTMLParagraphElement>('reset-error');
+    const continueBtn = el<HTMLAnchorElement>('action-continue');
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode') ?? '';
+    const oobCode = params.get('oobCode') ?? '';
+
+    function showDone(heading: string, text: string): void {
+      title.textContent = heading;
+      message.textContent = text;
+      form.classList.add('hidden');
+      continueBtn.classList.remove('hidden');
+    }
+
+    async function run(): Promise<void> {
+      if (!oobCode) {
+        showDone('Link not valid', 'This link is incomplete. Please request a new one from the sign-in page.');
+        return;
+      }
+      if (mode === 'resetPassword') {
+        const check = await checkResetCode(oobCode);
+        if (!check.ok) {
+          showDone('Link expired', check.error ?? 'Please request a new password reset link.');
+          return;
+        }
+        title.textContent = 'Reset your password';
+        message.textContent = `Set a new password for ${check.email}.`;
+        form.classList.remove('hidden');
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          errorEl.classList.add('hidden');
+          const pw = el<HTMLInputElement>('new-password').value;
+          const confirm = el<HTMLInputElement>('confirm-password').value;
+          if (pw !== confirm) {
+            errorEl.textContent = 'Passwords do not match.';
+            errorEl.classList.remove('hidden');
+            return;
+          }
+          const res = await completePasswordReset(oobCode, pw);
+          if (!res.ok) {
+            errorEl.textContent = res.error ?? 'Something went wrong. Please try again.';
+            errorEl.classList.remove('hidden');
+            return;
+          }
+          showDone('Password changed', 'Your password has been reset. Sign in with your new password.');
+        });
+        return;
+      }
+      if (mode === 'verifyEmail') {
+        const res = await completeEmailAction(oobCode);
+        if (res.ok) {
+          showDone('Email verified', 'Thank you — your email address is now verified.');
+        } else {
+          showDone('Link expired', res.error ?? 'Please request a new verification email.');
+        }
+        return;
+      }
+      if (mode === 'recoverEmail') {
+        const res = await completeEmailAction(oobCode);
+        if (res.ok) {
+          showDone('Email restored', 'Your account email has been restored to the previous address.');
+        } else {
+          showDone('Link expired', res.error ?? 'This link has expired or was already used.');
+        }
+        return;
+      }
+      showDone('Link not valid', 'This link is not recognised. Please request a new one from the sign-in page.');
+    }
+
+    void run();
+  </script>
+</BaseLayout>
