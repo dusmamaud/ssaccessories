@@ -93,12 +93,52 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
               Please enter your password.
             </p>
           </div>
+          <p class="text-right">
+            <button
+              type="button"
+              id="forgot-toggle"
+              class="text-sm font-semibold text-brand-ink hover:underline"
+            >
+              Forgot password?
+            </button>
+          </p>
           <p id="login-error" class="hidden text-sm text-red-600"></p>
           <button
             type="submit"
             class="w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
           >
             Sign in
+          </button>
+        </form>
+
+        <!-- Password reset (shown by "Forgot password?") -->
+        <form id="reset-form" class="mt-4 hidden space-y-3 rounded-lg bg-white p-4" novalidate>
+          <p class="text-sm leading-relaxed text-ink">
+            Enter your account email and we will send you a link to set a new
+            password.
+          </p>
+          <div>
+            <label for="reset-email" class="text-sm font-medium text-ink-black">
+              Email *
+            </label>
+            <input
+              id="reset-email"
+              type="email"
+              required
+              autocomplete="email"
+              placeholder="you@example.com"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+            <p id="reset-email-error" class="mt-1 hidden text-sm text-red-600">
+              Please enter a valid email address.
+            </p>
+          </div>
+          <p id="reset-message" class="hidden text-sm font-medium text-emerald-700"></p>
+          <button
+            type="submit"
+            class="w-full rounded-lg border border-line bg-white px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100"
+          >
+            Send reset link
           </button>
         </form>
 
@@ -111,13 +151,20 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       </div>
 
   <script>
-    import { signInWithEmail, signInWithGoogle, completeGoogleRedirect } from '../lib/firebase';
+    import {
+      signInWithEmail,
+      signInWithGoogle,
+      completeGoogleRedirect,
+      sendPasswordReset,
+      getAuthState,
+    } from '../lib/firebase';
     import { el } from '../lib/dom';
 
     // `?next=` only exists at visit time, never at build time — read it here.
     // Only same-site relative paths are accepted (no open redirect).
     const rawNext = new URLSearchParams(location.search).get('next') ?? '';
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/my-orders/';
+    const hasNext = rawNext.startsWith('/') && !rawNext.startsWith('//');
+    const next = hasNext ? rawNext : '/my-orders/';
     const createLink = document.getElementById('create-account-link') as HTMLAnchorElement | null;
     if (createLink) createLink.href = `/signup/?next=${encodeURIComponent(next)}`;
 
@@ -169,9 +216,52 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       afterAuth(res);
     });
 
+    // Forgot password: toggle the reset form, prefilled with the login email.
+    const resetForm = document.getElementById('reset-form') as HTMLFormElement | null;
+    document.getElementById('forgot-toggle')?.addEventListener('click', () => {
+      if (!resetForm) return;
+      const opening = resetForm.classList.contains('hidden');
+      resetForm.classList.toggle('hidden', !opening);
+      if (opening) {
+        const loginEmail = el<HTMLInputElement>('login-email').value.trim();
+        const resetEmail = el<HTMLInputElement>('reset-email');
+        if (loginEmail && !resetEmail.value) resetEmail.value = loginEmail;
+        resetEmail.focus();
+      }
+    });
+    resetForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = el<HTMLInputElement>('reset-email').value.trim();
+      const emailError = el<HTMLParagraphElement>('reset-email-error');
+      const message = el<HTMLParagraphElement>('reset-message');
+      emailError.classList.add('hidden');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        emailError.classList.remove('hidden');
+        el<HTMLInputElement>('reset-email').focus();
+        return;
+      }
+      await sendPasswordReset(email);
+      // Same message either way — never reveal whether the email has an
+      // account here (user-enumeration protection).
+      message.textContent =
+        'If an account exists for this email, a password reset link has been sent. Please check your inbox (and spam folder).';
+      message.classList.remove('hidden');
+    });
+
     // Returning from a redirect-based Google sign-in.
-    void completeGoogleRedirect().then((res) => {
-      if (res) afterAuth(res);
+    void completeGoogleRedirect().then(async (res) => {
+      if (res) {
+        afterAuth(res);
+        return;
+      }
+      // Already signed in — no need to show the sign-in form again.
+      const { user, profile } = await getAuthState();
+      if (!user) return;
+      if (!profile?.phone) {
+        window.location.href = `/signup/?complete=1&next=${encodeURIComponent(next)}`;
+        return;
+      }
+      window.location.href = hasNext ? next : '/account/';
     });
   </script>
 </BaseLayout>

@@ -86,6 +86,15 @@ export function setBuyerPhone(phoneE164: string): void {
   localStorage.setItem(PHONE_KEY, phoneE164);
 }
 
+/** Forget the remembered buyer phone (on logout). The cart is kept. */
+export function clearBuyerPhone(): void {
+  try {
+    localStorage.removeItem(PHONE_KEY);
+  } catch {
+    // Storage blocked — nothing to clear.
+  }
+}
+
 /**
  * Normalise an Indian mobile number to E.164 without '+' (91XXXXXXXXXX).
  * Accepts 10 digits, leading 0, +91 or 91 prefix. Returns null when invalid.

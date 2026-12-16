@@ -1,0 +1,497 @@
+---
+// SS Accessories — my account.
+// Profile (name, shop name, WhatsApp number), delivery address (used to
+// prefill checkout), password change for email accounts, and account
+// deletion. Signed-in only: signed-out visitors go to
+// /login/?next=/account/ (checked client-side — static build).
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FIREBASE_CONFIGURED } from '../lib/firebase';
+
+const inputClass =
+  'mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30';
+const labelClass = 'text-sm font-medium text-ink-black';
+
+// Indian states + Union Territories (delivery address dropdown).
+const STATES = [
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chhattisgarh',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+  'Andaman and Nicobar Islands',
+  'Chandigarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Jammu and Kashmir',
+  'Ladakh',
+  'Lakshadweep',
+  'Puducherry',
+];
+---
+
+<BaseLayout title="My account — SS Accessories">
+  <h1 class="reveal pt-4 text-2xl font-bold text-ink-black">My account</h1>
+  <p class="reveal mt-1 text-ink">
+    Your details and delivery address — saved here so ordering stays quick.
+  </p>
+
+  {
+    !FIREBASE_CONFIGURED && (
+      <div class="mt-6 max-w-2xl rounded-xl border border-amber-200 bg-amber-50 p-4">
+        <p class="text-sm font-semibold text-ink-black">Accounts are coming soon</p>
+        <p class="mt-1 text-sm leading-relaxed text-ink">
+          The shop is still connecting its account system. You can browse the
+          catalogue and order on WhatsApp right now, no account needed.
+        </p>
+      </div>
+    )
+  }
+
+  <p id="account-loading" class="mt-6 text-ink">Loading your account…</p>
+
+  <div id="account-main" class="mt-6 hidden max-w-2xl space-y-6">
+    <div class="flex flex-wrap items-center gap-3">
+      <a
+        href="/my-orders/"
+        data-astro-prefetch
+        class="rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+      >
+        My orders
+      </a>
+      <button
+        type="button"
+        id="account-logout"
+        class="rounded-lg border border-line bg-white px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100"
+      >
+        Logout
+      </button>
+    </div>
+
+    <form id="profile-form" novalidate class="space-y-6">
+      <!-- Profile -->
+      <section class="rounded-xl border border-line bg-card p-5">
+        <h2 class="text-lg font-bold text-ink-black">Profile</h2>
+        <div class="mt-4 space-y-3">
+          <div>
+            <label for="account-name" class={labelClass}>Your name *</label>
+            <input
+              id="account-name"
+              type="text"
+              required
+              autocomplete="name"
+              placeholder="e.g. Ramesh Kumar"
+              class={inputClass}
+            />
+          </div>
+          <div>
+            <label for="account-shop" class={labelClass}>Shop name (optional)</label>
+            <input
+              id="account-shop"
+              type="text"
+              autocomplete="organization"
+              placeholder="e.g. Kumar Mobile"
+              class={inputClass}
+            />
+          </div>
+          <div>
+            <label for="account-phone" class={labelClass}>WhatsApp number *</label>
+            <input
+              id="account-phone"
+              type="tel"
+              inputmode="tel"
+              required
+              autocomplete="tel"
+              placeholder="10-digit mobile number"
+              class={inputClass}
+            />
+            <p id="account-phone-error" class="mt-1 hidden text-sm text-red-600">
+              Please enter a valid 10-digit Indian mobile number.
+            </p>
+          </div>
+          <div>
+            <span class={labelClass}>Email</span>
+            <p class="mt-1 flex flex-wrap items-center gap-2 text-ink-black">
+              <span id="account-email"></span>
+              <span
+                id="account-email-verified"
+                class="hidden rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800"
+              >
+                Verified
+              </span>
+              <button
+                type="button"
+                id="account-verify-email"
+                class="hidden text-sm font-semibold text-brand-ink hover:underline"
+              >
+                Verify email
+              </button>
+            </p>
+            <p id="account-verify-message" class="mt-1 hidden text-sm text-emerald-700"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Delivery address -->
+      <section class="rounded-xl border border-line bg-card p-5">
+        <h2 class="text-lg font-bold text-ink-black">Delivery address</h2>
+        <p class="mt-1 text-sm text-ink">
+          Where the shop should deliver your orders. It fills in automatically
+          at checkout — you can still change it for any single order.
+        </p>
+        <div class="mt-4 space-y-3">
+          <div>
+            <label for="account-address1" class={labelClass}>Address line 1</label>
+            <input
+              id="account-address1"
+              type="text"
+              autocomplete="address-line1"
+              placeholder="Shop / house number, street"
+              class={inputClass}
+            />
+          </div>
+          <div>
+            <label for="account-address2" class={labelClass}>Address line 2 (optional)</label>
+            <input
+              id="account-address2"
+              type="text"
+              autocomplete="address-line2"
+              placeholder="Area, locality"
+              class={inputClass}
+            />
+          </div>
+          <div>
+            <label for="account-landmark" class={labelClass}>Landmark (optional)</label>
+            <input
+              id="account-landmark"
+              type="text"
+              placeholder="e.g. Near Bijni Railway Station"
+              class={inputClass}
+            />
+          </div>
+          <div class="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label for="account-city" class={labelClass}>City / Town</label>
+              <input
+                id="account-city"
+                type="text"
+                autocomplete="address-level2"
+                placeholder="e.g. Bijni"
+                class={inputClass}
+              />
+            </div>
+            <div>
+              <label for="account-state" class={labelClass}>State</label>
+              <select id="account-state" autocomplete="address-level1" class={inputClass}>
+                <option value="">Select state</option>
+                {STATES.map((s) => <option value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label for="account-pin" class={labelClass}>PIN code</label>
+              <input
+                id="account-pin"
+                type="text"
+                inputmode="numeric"
+                autocomplete="postal-code"
+                maxlength="6"
+                placeholder="e.g. 783390"
+                class={inputClass}
+              />
+              <p id="account-pin-error" class="mt-1 hidden text-sm text-red-600">
+                Please enter a valid 6-digit PIN code.
+              </p>
+            </div>
+          </div>
+        </div>
+        <p id="profile-message" class="mt-4 hidden text-sm"></p>
+        <button
+          type="submit"
+          id="profile-save"
+          class="mt-4 w-full rounded-lg bg-brand px-4 py-3 font-semibold text-black transition hover:bg-brand-dark sm:w-auto sm:px-8"
+        >
+          Save details
+        </button>
+      </section>
+    </form>
+
+    <!-- Change password (email/password accounts only) -->
+    <section id="password-section" class="hidden rounded-xl border border-line bg-card p-5">
+      <h2 class="text-lg font-bold text-ink-black">Change password</h2>
+      <form id="password-form" novalidate class="mt-4 space-y-3">
+        <div>
+          <label for="password-current" class={labelClass}>Current password *</label>
+          <input
+            id="password-current"
+            type="password"
+            required
+            autocomplete="current-password"
+            class={inputClass}
+          />
+        </div>
+        <div>
+          <label for="password-new" class={labelClass}>New password *</label>
+          <input
+            id="password-new"
+            type="password"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            placeholder="At least 6 characters"
+            class={inputClass}
+          />
+        </div>
+        <div>
+          <label for="password-confirm" class={labelClass}>Confirm new password *</label>
+          <input
+            id="password-confirm"
+            type="password"
+            required
+            minlength="6"
+            autocomplete="new-password"
+            class={inputClass}
+          />
+        </div>
+        <p id="password-message" class="hidden text-sm"></p>
+        <button
+          type="submit"
+          class="w-full rounded-lg border border-line bg-white px-4 py-2.5 font-semibold text-ink-black transition hover:bg-slate-100 sm:w-auto sm:px-8"
+        >
+          Change password
+        </button>
+      </form>
+    </section>
+
+    <!-- Danger zone -->
+    <section class="rounded-xl border border-red-200 bg-white p-5">
+      <h2 class="text-lg font-bold text-red-700">Delete account</h2>
+      <p class="mt-1 text-sm leading-relaxed text-ink">
+        This permanently deletes your account and saved details. Orders you
+        already placed stay in the shop's records. For your security, you may
+        be asked to sign in again (with your password or Google) before the
+        account is deleted.
+      </p>
+      <p id="delete-message" class="mt-3 hidden text-sm text-red-600"></p>
+      <button
+        type="button"
+        id="account-delete"
+        class="mt-4 rounded-lg border border-red-300 bg-white px-4 py-2.5 font-semibold text-red-700 transition hover:bg-red-50"
+      >
+        Delete my account
+      </button>
+    </section>
+  </div>
+
+  <script>
+    import {
+      FIREBASE_CONFIGURED,
+      getAuthState,
+      updateCustomerProfile,
+      resendVerificationEmail,
+      changePassword,
+      deleteMyAccount,
+      signOutUser,
+    } from '../lib/firebase';
+    import { normalizePhone, clearBuyerPhone } from '../lib/cart';
+    import { el } from '../lib/dom';
+
+    const loadingEl = el<HTMLParagraphElement>('account-loading');
+    const mainEl = el<HTMLDivElement>('account-main');
+
+    if (!FIREBASE_CONFIGURED) {
+      loadingEl.classList.add('hidden');
+    } else {
+      void (async () => {
+        const { user, profile } = await getAuthState();
+        if (!user) {
+          window.location.href = '/login/?next=/account/';
+          return;
+        }
+        // Google accounts without a phone finish that step first.
+        if (!profile?.phone) {
+          window.location.href = '/signup/?complete=1&next=/account/';
+          return;
+        }
+
+        const nameInput = el<HTMLInputElement>('account-name');
+        const shopInput = el<HTMLInputElement>('account-shop');
+        const phoneInput = el<HTMLInputElement>('account-phone');
+        const address1Input = el<HTMLInputElement>('account-address1');
+        const address2Input = el<HTMLInputElement>('account-address2');
+        const landmarkInput = el<HTMLInputElement>('account-landmark');
+        const cityInput = el<HTMLInputElement>('account-city');
+        const stateSelect = el<HTMLSelectElement>('account-state');
+        const pinInput = el<HTMLInputElement>('account-pin');
+
+        nameInput.value = profile.name ?? '';
+        shopInput.value = profile.shopName ?? '';
+        phoneInput.value = (profile.phone ?? '').replace(/^91/, '');
+        address1Input.value = profile.addressLine1 ?? '';
+        address2Input.value = profile.addressLine2 ?? '';
+        landmarkInput.value = profile.landmark ?? '';
+        cityInput.value = profile.city ?? '';
+        stateSelect.value = profile.state ?? '';
+        pinInput.value = profile.pin ?? '';
+
+        el<HTMLSpanElement>('account-email').textContent = user.email ?? '';
+        const verifiedBadge = el<HTMLSpanElement>('account-email-verified');
+        const verifyBtn = el<HTMLButtonElement>('account-verify-email');
+        const verifyMessage = el<HTMLParagraphElement>('account-verify-message');
+        if (user.emailVerified) {
+          verifiedBadge.classList.remove('hidden');
+        } else {
+          verifyBtn.classList.remove('hidden');
+        }
+        verifyBtn.addEventListener('click', async () => {
+          verifyBtn.setAttribute('disabled', '');
+          const res = await resendVerificationEmail();
+          verifyMessage.textContent = res.ok
+            ? 'Verification email sent. Please check your inbox (and spam folder).'
+            : (res.error ?? 'Could not send the email. Please try again.');
+          verifyMessage.classList.toggle('text-red-600', !res.ok);
+          verifyMessage.classList.toggle('text-emerald-700', res.ok);
+          verifyMessage.classList.remove('hidden');
+          verifyBtn.removeAttribute('disabled');
+        });
+
+        loadingEl.classList.add('hidden');
+        mainEl.classList.remove('hidden');
+
+        // ── Save profile + delivery address ─────────────────────────────
+        const profileForm = el<HTMLFormElement>('profile-form');
+        const profileMessage = el<HTMLParagraphElement>('profile-message');
+        const phoneError = el<HTMLParagraphElement>('account-phone-error');
+        const pinError = el<HTMLParagraphElement>('account-pin-error');
+        profileForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          phoneError.classList.add('hidden');
+          pinError.classList.add('hidden');
+          profileMessage.classList.add('hidden');
+          const name = nameInput.value.trim();
+          const phone = normalizePhone(phoneInput.value);
+          const pin = pinInput.value.trim();
+          if (name.length < 2) {
+            profileMessage.textContent = 'Please enter your full name.';
+            profileMessage.className = 'mt-4 text-sm text-red-600';
+            nameInput.focus();
+            return;
+          }
+          if (!phone) {
+            phoneError.classList.remove('hidden');
+            phoneInput.focus();
+            return;
+          }
+          if (pin && !/^[1-9][0-9]{5}$/.test(pin)) {
+            pinError.classList.remove('hidden');
+            pinInput.focus();
+            return;
+          }
+          const saveBtn = el<HTMLButtonElement>('profile-save');
+          saveBtn.setAttribute('disabled', '');
+          saveBtn.textContent = 'Saving…';
+          const res = await updateCustomerProfile(user.uid, {
+            name,
+            shopName: shopInput.value.trim(),
+            phone,
+            addressLine1: address1Input.value.trim(),
+            addressLine2: address2Input.value.trim(),
+            landmark: landmarkInput.value.trim(),
+            city: cityInput.value.trim(),
+            state: stateSelect.value,
+            pin,
+          });
+          saveBtn.removeAttribute('disabled');
+          saveBtn.textContent = 'Save details';
+          profileMessage.textContent = res.ok
+            ? 'Your details have been saved.'
+            : (res.error ?? 'Could not save. Please try again.');
+          profileMessage.className = res.ok
+            ? 'mt-4 text-sm font-medium text-emerald-700'
+            : 'mt-4 text-sm text-red-600';
+        });
+
+        // ── Change password (email/password provider only) ──────────────
+        const hasPassword = user.providerData.some((p) => p.providerId === 'password');
+        if (hasPassword) {
+          el<HTMLElement>('password-section').classList.remove('hidden');
+          const passwordForm = el<HTMLFormElement>('password-form');
+          const passwordMessage = el<HTMLParagraphElement>('password-message');
+          passwordForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            passwordMessage.classList.add('hidden');
+            const current = el<HTMLInputElement>('password-current').value;
+            const next = el<HTMLInputElement>('password-new').value;
+            const confirm = el<HTMLInputElement>('password-confirm').value;
+            const fail = (msg: string) => {
+              passwordMessage.textContent = msg;
+              passwordMessage.className = 'text-sm text-red-600';
+            };
+            if (!current) return fail('Please enter your current password.');
+            if (next.length < 6) return fail('New password must be at least 6 characters.');
+            if (next !== confirm) return fail('New password and confirm password do not match.');
+            const res = await changePassword(current, next);
+            if (!res.ok) return fail(res.error ?? 'Could not change the password.');
+            passwordForm.reset();
+            passwordMessage.textContent = 'Your password has been changed.';
+            passwordMessage.className = 'text-sm font-medium text-emerald-700';
+          });
+        }
+
+        // ── Logout / delete ─────────────────────────────────────────────
+        el<HTMLButtonElement>('account-logout').addEventListener('click', async () => {
+          await signOutUser();
+          clearBuyerPhone();
+          try {
+            localStorage.removeItem('ss-auth-name');
+          } catch {
+            // Storage blocked — nothing to clear.
+          }
+          window.location.href = '/';
+        });
+
+        const deleteMessage = el<HTMLParagraphElement>('delete-message');
+        el<HTMLButtonElement>('account-delete').addEventListener('click', async () => {
+          const sure = window.confirm(
+            'Delete your account permanently? Your saved details will be removed. This cannot be undone.',
+          );
+          if (!sure) return;
+          const res = await deleteMyAccount();
+          if (!res.ok) {
+            deleteMessage.textContent = res.error ?? 'Could not delete the account.';
+            deleteMessage.classList.remove('hidden');
+            return;
+          }
+          clearBuyerPhone();
+          try {
+            localStorage.removeItem('ss-auth-name');
+          } catch {
+            // Storage blocked — nothing to clear.
+          }
+          window.location.href = '/';
+        });
+      })();
+    }
+  </script>
+</BaseLayout>

@@ -56,27 +56,56 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
+    // Optional profile/address fields: when present they must be strings
+    // within a size cap; pin is '' or a valid 6-digit Indian PIN code.
+    function validProfileOptionals() {
+      let d = request.resource.data;
+      return (!('shopName' in d) || (d.shopName is string && d.shopName.size() <= 100))
+        && (!('addressLine1' in d) || (d.addressLine1 is string && d.addressLine1.size() <= 200))
+        && (!('addressLine2' in d) || (d.addressLine2 is string && d.addressLine2.size() <= 200))
+        && (!('landmark' in d) || (d.landmark is string && d.landmark.size() <= 100))
+        && (!('city' in d) || (d.city is string && d.city.size() <= 60))
+        && (!('state' in d) || (d.state is string && d.state.size() <= 60))
+        && (!('pin' in d) || (d.pin is string
+          && (d.pin == '' || d.pin.matches('^[1-9][0-9]{5}$'))));
+    }
+
     // ── Customers: one doc per account. ─────────────────────────────────
     match /customers/{uid} {
-      allow read: if isOwner(uid) || isAdmin();
+      allow get: if isOwner(uid) || isAdmin();
+      // Admin lists all registered customers; owners never list.
+      allow list: if isAdmin();
       allow create: if isOwner(uid)
-        && validFields(['name', 'email', 'phone'], ['createdAt', 'updatedAt'])
+        && validFields(['name', 'email', 'phone'],
+          ['shopName', 'addressLine1', 'addressLine2', 'landmark',
+           'city', 'state', 'pin', 'createdAt', 'updatedAt'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
         && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.phone is string
         // '' = Google sign-in profile created before the mandatory
         // phone-completion step; completeProfile() then updates it to a
         // real number. Email signup always sends a real number.
         && (request.resource.data.phone == ''
-          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'));
+          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'))
+        && validProfileOptionals();
       allow update: if (isOwner(uid) || isAdmin())
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['name', 'phone', 'updatedAt'])
+          .hasOnly(['name', 'email', 'phone', 'shopName', 'addressLine1',
+            'addressLine2', 'landmark', 'city', 'state', 'pin', 'updatedAt'])
         // A phone being set must be a real number — never cleared to ''.
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phone'])
-          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'));
-      allow delete: if false;
+          || request.resource.data.phone.matches('^91[6-9][0-9]{9}$'))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['name'])
+          || (request.resource.data.name is string
+            && request.resource.data.name.size() >= 2
+            && request.resource.data.name.size() <= 100))
+        && validProfileOptionals();
+      // Owner may delete their own profile (account deletion). The order
+      // mirror below and past top-level orders stay as shop records.
+      allow delete: if isOwner(uid);
 
       // Customer's own order history (mirror of their top-level orders).
       match /orders/{orderNo} {
@@ -99,7 +128,10 @@ service cloud.firestore {
 
       allow create: if validFields(
           ['orderNo', 'ownerUid', 'retailerName', 'shopName', 'phone', 'items', 'total', 'status', 'createdAt'],
-          ['email'])
+          ['email', 'deliveryAddress'])
+        && (!('deliveryAddress' in request.resource.data)
+          || (request.resource.data.deliveryAddress is string
+            && request.resource.data.deliveryAddress.size() <= 500))
         && request.resource.data.orderNo is string
         && request.resource.data.orderNo.matches('^O-[0-9]{8}-[0-9]{4}$')
         && request.resource.data.status == 'pending'
@@ -135,10 +167,16 @@ service cloud.firestore {
     match /retailers/{phone} {
       allow read: if isAdmin();
       allow create, update: if validFields(
-          ['name', 'phone'], ['shopName', 'lastOrderAt'])
+          ['name', 'phone'], ['shopName', 'address', 'lastOrderAt'])
         && request.resource.data.phone == phone
         && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2;
+        && request.resource.data.name.size() >= 2
+        && (!('shopName' in request.resource.data)
+          || (request.resource.data.shopName is string
+            && request.resource.data.shopName.size() <= 100))
+        && (!('address' in request.resource.data)
+          || (request.resource.data.address is string
+            && request.resource.data.address.size() <= 500));
       allow delete: if false;
     }
 

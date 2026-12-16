@@ -97,6 +97,18 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             </button>
           </div>
 
+          <div class="mt-4 max-w-md">
+            <label for="admin-search" class="text-sm font-medium text-ink-black">
+              Search orders and retailers
+            </label>
+            <input
+              id="admin-search"
+              type="search"
+              placeholder="Name, phone number or order number"
+              class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+            />
+          </div>
+
           <div class="mt-4 flex flex-wrap gap-2" role="group" aria-label="Filter orders by status">
             {
               ['all', 'pending', 'confirmed', 'cancelled'].map((s) => (
@@ -115,7 +127,10 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           <div id="admin-orders" class="mt-4 space-y-4"></div>
 
           <h2 class="mt-10 text-xl font-bold text-ink-black">Retailers</h2>
-          <div id="admin-retailers" class="mt-4 space-y-3"></div>
+          <h3 class="mt-4 text-base font-bold text-ink-black">Registered customers</h3>
+          <div id="admin-customers" class="mt-3 space-y-3"></div>
+          <h3 class="mt-8 text-base font-bold text-ink-black">Guest retailers (from orders)</h3>
+          <div id="admin-retailers" class="mt-3 space-y-3"></div>
         </div>
       </>
     )
@@ -128,10 +143,13 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       signOutUser,
       isAdminUser,
       getAllOrders,
+      getAllCustomers,
+      formatDeliveryAddress,
       setOrderStatus,
       onAuthChange,
       type OrderDoc,
       type OrderStatus,
+      type CustomerRecord,
     } from '../lib/firebase';
     import { formatINR } from '../lib/cart';
     import { el } from '../lib/dom';
@@ -146,11 +164,29 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       const userEl = el<HTMLParagraphElement>('admin-user');
       const ordersEl = el<HTMLDivElement>('admin-orders');
       const retailersEl = el<HTMLDivElement>('admin-retailers');
+      const customersEl = el<HTMLDivElement>('admin-customers');
+      const searchInput = el<HTMLInputElement>('admin-search');
       const errorEl = el<HTMLParagraphElement>('admin-error');
       const signoutBtn = el<HTMLButtonElement>('admin-signout');
       const refreshBtn = el<HTMLButtonElement>('admin-refresh');
       let filter = 'all';
+      let searchQuery = '';
       let ordersCache: OrderDoc[] = [];
+      let customersCache: CustomerRecord[] = [];
+
+      // Order/customer fields are retailer-typed — escape before innerHTML.
+      const esc = (v: unknown): string =>
+        String(v ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+
+      const matchesSearch = (...fields: (string | null | undefined)[]): boolean => {
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return fields.some((f) => (f ?? '').toLowerCase().includes(q));
+      };
 
       const statusBadge = (s: string): [string, string] => {
         if (s === 'confirmed') return ['Confirmed', 'bg-emerald-100 text-emerald-800'];
@@ -173,23 +209,31 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       async function loadOrders(): Promise<void> {
         errorEl.classList.add('hidden');
         ordersEl.innerHTML = '<p class="text-ink">Loading orders…</p>';
-        const orders = await getAllOrders();
+        customersEl.innerHTML = '<p class="text-ink">Loading customers…</p>';
+        const [orders, customers] = await Promise.all([getAllOrders(), getAllCustomers()]);
         if (orders === null) {
           errorEl.textContent = 'Could not load orders. Please try again.';
           errorEl.classList.remove('hidden');
           ordersEl.innerHTML = '';
+          customersEl.innerHTML = '';
           return;
         }
         ordersCache = orders;
+        customersCache = customers ?? [];
         renderOrders();
+        renderCustomers();
         renderRetailers();
       }
 
       function renderOrders(): void {
-        const list = filter === 'all' ? ordersCache : ordersCache.filter((o) => o.status === filter);
+        const list = ordersCache.filter(
+          (o) =>
+            (filter === 'all' || o.status === filter) &&
+            matchesSearch(o.retailerName, o.shopName, o.phone, o.orderNo, o.email),
+        );
         if (list.length === 0) {
           ordersEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No orders yet.</p>';
+            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No orders found.</p>';
           return;
         }
         ordersEl.innerHTML = '';
@@ -200,7 +244,7 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           const itemsHtml = (order.items ?? [])
             .map(
               (it) =>
-                `<li class="flex justify-between gap-2 text-sm text-ink"><span>${it.name} × ${it.qty}</span><span class="font-semibold text-ink-black">${it.price != null ? formatINR(it.price * it.qty) : 'On request'}</span></li>`,
+                `<li class="flex justify-between gap-2 text-sm text-ink"><span>${esc(it.name)} × ${it.qty}</span><span class="font-semibold text-ink-black">${it.price != null ? formatINR(it.price * it.qty) : 'On request'}</span></li>`,
             )
             .join('');
           const date = order.createdAt
@@ -208,16 +252,17 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             : '';
           card.innerHTML = `
             <div class="flex flex-wrap items-center gap-2">
-              <p class="font-bold text-ink-black">${order.orderNo || `Order ${order.id.slice(0, 8)}`}</p>
+              <p class="font-bold text-ink-black">${esc(order.orderNo || `Order ${order.id.slice(0, 8)}`)}</p>
               <span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${cls}">${label}</span>
               <span class="ml-auto text-sm text-slate-500">${date}</span>
             </div>
             <p class="mt-2 text-sm text-ink">
-              <span class="font-semibold text-ink-black">${order.retailerName ?? '—'}</span>
-              ${order.shopName ? ` · ${order.shopName}` : ''} ·
-              <a class="text-brand-ink hover:underline" href="https://wa.me/${order.phone}" target="_blank" rel="noopener">+${order.phone ?? ''}</a>
-              ${order.email ? ` · ${order.email}` : ''}
+              <span class="font-semibold text-ink-black">${esc(order.retailerName ?? '—')}</span>
+              ${order.shopName ? ` · ${esc(order.shopName)}` : ''} ·
+              <a class="text-brand-ink hover:underline" href="https://wa.me/${esc(order.phone)}" target="_blank" rel="noopener">+${esc(order.phone ?? '')}</a>
+              ${order.email ? ` · ${esc(order.email)}` : ''}
             </p>
+            ${order.deliveryAddress ? `<p class="mt-1 text-sm text-ink"><span class="font-semibold text-ink-black">Delivery address:</span> ${esc(order.deliveryAddress)}</p>` : ''}
             <ul class="mt-3 space-y-1">${itemsHtml}</ul>
             <p class="mt-3 text-sm font-bold text-ink-black">Total (priced items): ${formatINR(order.total ?? 0)}</p>
             <div class="mt-3 flex gap-2">
@@ -226,6 +271,32 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
             </div>
           `;
           ordersEl.appendChild(card);
+        }
+      }
+
+      function renderCustomers(): void {
+        const list = customersCache.filter((c) =>
+          matchesSearch(c.name, c.shopName, c.phone, c.email),
+        );
+        if (list.length === 0) {
+          customersEl.innerHTML =
+            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No registered customers found.</p>';
+          return;
+        }
+        customersEl.innerHTML = '';
+        for (const c of list) {
+          const address = formatDeliveryAddress(c);
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-line bg-card p-4';
+          card.innerHTML = `
+            <p class="font-semibold text-ink-black">${esc(c.name || '—')}${c.shopName ? ` · ${esc(c.shopName)}` : ''}</p>
+            <p class="mt-1 text-sm text-ink">
+              ${c.phone ? `<a class="text-brand-ink hover:underline" href="https://wa.me/${esc(c.phone)}" target="_blank" rel="noopener">+${esc(c.phone)}</a>` : 'No phone saved'}
+              ${c.email ? ` · ${esc(c.email)}` : ''}
+            </p>
+            ${address ? `<p class="mt-1 text-sm text-ink"><span class="font-semibold text-ink-black">Delivery address:</span> ${esc(address)}</p>` : ''}
+          `;
+          customersEl.appendChild(card);
         }
       }
 
@@ -239,10 +310,12 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           entry.total += order.total ?? 0;
           byNumber.set(key, entry);
         }
-        const list = [...byNumber.values()].sort((a, b) => b.orders - a.orders);
+        const list = [...byNumber.values()]
+          .filter((r) => matchesSearch(r.name, r.shop, r.number))
+          .sort((a, b) => b.orders - a.orders);
         if (list.length === 0) {
           retailersEl.innerHTML =
-            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No retailers yet.</p>';
+            '<p class="rounded-xl border border-line bg-card p-6 text-center text-ink">No retailers found.</p>';
           return;
         }
         retailersEl.innerHTML = '';
@@ -250,8 +323,8 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
           const card = document.createElement('div');
           card.className = 'flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-4';
           card.innerHTML = `
-            <p class="font-semibold text-ink-black">${r.name ?? '—'}${r.shop ? ` · ${r.shop}` : ''}</p>
-            <a class="text-sm text-brand-ink hover:underline" href="https://wa.me/${r.number}" target="_blank" rel="noopener">+${r.number}</a>
+            <p class="font-semibold text-ink-black">${esc(r.name ?? '—')}${r.shop ? ` · ${esc(r.shop)}` : ''}</p>
+            <a class="text-sm text-brand-ink hover:underline" href="https://wa.me/${esc(r.number)}" target="_blank" rel="noopener">+${esc(r.number)}</a>
             <span class="ml-auto text-sm text-slate-500">${r.orders} order${r.orders === 1 ? '' : 's'} · ${formatINR(r.total)}</span>
           `;
           retailersEl.appendChild(card);
@@ -291,6 +364,13 @@ import { FIREBASE_CONFIGURED } from '../lib/firebase';
       });
 
       refreshBtn.addEventListener('click', () => void loadOrders());
+
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value.trim();
+        renderOrders();
+        renderCustomers();
+        renderRetailers();
+      });
 
       signoutBtn.addEventListener('click', async () => {
         await signOutUser();

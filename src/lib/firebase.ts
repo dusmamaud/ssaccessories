@@ -6,7 +6,8 @@
 // through via WhatsApp, as before.
 //
 // Data model (see firestore.rules for the enforced shape):
-//   customers/{uid}            — { name, email, phone } (one per account)
+//   customers/{uid}            — { name, email, phone, shopName?,
+//     addressLine1?, addressLine2?, landmark?, city?, state?, pin? }
 //   customers/{uid}/orders/{orderNo} — mirror of the customer's orders
 //   orders/{autoId}            — top-level order (admin pipeline); the
 //     auto-ID is random + unguessable, so it doubles as the guest
@@ -32,8 +33,16 @@ import {
   signInWithRedirect,
   getRedirectResult,
   GoogleAuthProvider,
+  EmailAuthProvider,
   updateProfile,
   signOut,
+  setPersistence,
+  browserLocalPersistence,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  reauthenticateWithCredential,
+  updatePassword,
+  deleteUser,
 } from 'firebase/auth';
 import {
   getFirestore,
@@ -45,10 +54,10 @@ import {
   getDoc,
   getDocs,
   query,
-  where,
   orderBy,
   limit,
   updateDoc,
+  deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
 
@@ -79,7 +88,16 @@ function getApp(): FirebaseApp | null {
 
 export function getFirebaseAuth(): Auth | null {
   if (!getApp()) return null;
-  if (!auth) auth = getAuth(app as FirebaseApp);
+  if (!auth) {
+    auth = getAuth(app as FirebaseApp);
+    // Stay signed in across visits on this device (explicit — this is
+    // also the web SDK default, but stating it guards against a future
+    // default change silently logging retailers out). Fire-and-forget:
+    // it resolves before any sign-in the user can realistically start.
+    setPersistence(auth, browserLocalPersistence).catch((err) => {
+      console.error('setPersistence failed:', err);
+    });
+  }
   return auth;
 }
 
@@ -95,8 +113,30 @@ export interface CustomerProfile {
   name: string;
   email: string;
   phone: string; // E.164 without '+', e.g. 919XXXXXXXXX
+  shopName?: string;
+  addressLine1?: string;
+  addressLine2?: string;
+  landmark?: string;
+  city?: string;
+  state?: string;
+  pin?: string; // 6-digit Indian PIN code, '' when not saved
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+/** One-line delivery address from the structured profile fields. */
+export function formatDeliveryAddress(
+  p: Partial<
+    Pick<
+      CustomerProfile,
+      'addressLine1' | 'addressLine2' | 'landmark' | 'city' | 'state' | 'pin'
+    >
+  >,
+): string {
+  const cityStatePin = [p.city, p.state, p.pin].filter(Boolean).join(', ');
+  return [p.addressLine1, p.addressLine2, p.landmark, cityStatePin]
+    .filter(Boolean)
+    .join(', ');
 }
 
 export interface OrderLineInput {
@@ -112,6 +152,8 @@ export interface PlaceOrderInput {
   shopName: string;
   phone: string; // E.164 without '+'
   email?: string | null;
+  /** Single formatted delivery address, when the retailer gave one. */
+  deliveryAddress?: string;
   items: OrderLineInput[];
   total: number; // total of priced items only
 }
@@ -134,6 +176,7 @@ export interface OrderDoc {
   shopName: string;
   phone: string;
   email: string | null;
+  deliveryAddress?: string;
   items: OrderItem[];
   total: number;
   status: OrderStatus;
@@ -205,10 +248,20 @@ export async function getCustomerProfile(uid: string): Promise<CustomerProfile |
     const snap = await getDoc(doc(d, 'customers', uid));
     if (!snap.exists()) return null;
     const data = snap.data() as Partial<CustomerProfile>;
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
     return {
-      name: typeof data.name === 'string' ? data.name : '',
-      email: typeof data.email === 'string' ? data.email : '',
-      phone: typeof data.phone === 'string' ? data.phone : '',
+      name: str(data.name),
+      email: str(data.email),
+      phone: str(data.phone),
+      shopName: str(data.shopName),
+      addressLine1: str(data.addressLine1),
+      addressLine2: str(data.addressLine2),
+      landmark: str(data.landmark),
+      city: str(data.city),
+      state: str(data.state),
+      pin: str(data.pin),
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
     };
   } catch (err) {
     console.error('getCustomerProfile failed:', err);
@@ -227,6 +280,26 @@ async function upsertCustomerProfile(
     { ...profile, updatedAt: serverTimestamp() },
     { merge: true },
   );
+}
+
+/** Save profile / delivery-address edits from the account page. */
+export async function updateCustomerProfile(
+  uid: string,
+  patch: Partial<CustomerProfile>,
+): Promise<{ ok: boolean; error?: string }> {
+  const d = getFirestoreDb();
+  if (!d) return { ok: false, error: 'Firebase is not configured yet.' };
+  try {
+    await setDoc(
+      doc(d, 'customers', uid),
+      { ...patch, updatedAt: serverTimestamp() },
+      { merge: true },
+    );
+    return { ok: true };
+  } catch (err) {
+    console.error('updateCustomerProfile failed:', err);
+    return { ok: false, error: 'Could not save. Please check your connection and try again.' };
+  }
 }
 
 /** Friendly Indian-English message for a Firebase Auth error code. */
@@ -254,6 +327,8 @@ export function friendlyAuthError(code: string): string {
       return 'This sign-in method is not enabled yet. Please tell the shop.';
     case 'auth/account-exists-with-different-credential':
       return 'This email is already registered with a different sign-in method. Please sign in with that method.';
+    case 'auth/requires-recent-login':
+      return 'For your security, please sign out, sign in again, and then try this once more.';
     default:
       return 'Something went wrong. Please try again.';
   }
@@ -266,6 +341,7 @@ export async function signUpWithEmail(
   email: string,
   password: string,
   phone: string,
+  shopName?: string,
 ): Promise<AuthResult> {
   const a = getFirebaseAuth();
   if (!a) return { ok: false, error: 'Firebase is not configured yet.' };
@@ -276,7 +352,12 @@ export async function signUpWithEmail(
       name,
       email,
       phone,
+      ...(shopName?.trim() ? { shopName: shopName.trim() } : {}),
       createdAt: serverTimestamp() as never,
+    });
+    // Verification email — best-effort, never blocks the new account.
+    sendEmailVerification(cred.user).catch((err) => {
+      console.error('sendEmailVerification failed:', err);
     });
     return { ok: true, user: cred.user, needsPhone: false };
   } catch (err) {
@@ -397,6 +478,83 @@ export async function signOutUser(): Promise<void> {
   }
 }
 
+// ── Account management ──────────────────────────────────────────────────
+
+/** Password-reset email. The caller shows the same message whether or
+ *  not the email has an account (no user-enumeration leak). */
+export async function sendPasswordReset(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const a = getFirebaseAuth();
+  if (!a) return { ok: false, error: 'Firebase is not configured yet.' };
+  try {
+    await sendPasswordResetEmail(a, email);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('sendPasswordReset failed:', code);
+    return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
+/** Re-send the email-verification link to the signed-in user. */
+export async function resendVerificationEmail(): Promise<{ ok: boolean; error?: string }> {
+  const user = getCurrentUser();
+  if (!user) return { ok: false, error: 'You are not signed in.' };
+  try {
+    await sendEmailVerification(user);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('resendVerificationEmail failed:', code);
+    return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
+/** Change password (email/password accounts). Re-authenticates with the
+ *  current password first, as Firebase requires for this operation. */
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const user = getCurrentUser();
+  if (!user?.email) return { ok: false, error: 'You are not signed in.' };
+  try {
+    const credential = EmailAuthProvider.credential(user.email, currentPassword);
+    await reauthenticateWithCredential(user, credential);
+    await updatePassword(user, newPassword);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('changePassword failed:', code);
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+      return { ok: false, error: 'Your current password is wrong. Please try again.' };
+    }
+    return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
+/**
+ * Delete the signed-in account: the customer profile document first,
+ * then the Firebase Auth user. Firebase may demand a recent sign-in for
+ * the Auth deletion — that error is surfaced so the user can sign in
+ * again and retry. Past orders stay with the shop (order records).
+ */
+export async function deleteMyAccount(): Promise<{ ok: boolean; error?: string }> {
+  const user = getCurrentUser();
+  const d = getFirestoreDb();
+  if (!user || !d) return { ok: false, error: 'You are not signed in.' };
+  try {
+    await deleteDoc(doc(d, 'customers', user.uid));
+    await deleteUser(user);
+    return { ok: true };
+  } catch (err) {
+    const code = (err as { code?: string }).code ?? '';
+    console.error('deleteMyAccount failed:', code);
+    return { ok: false, error: friendlyAuthError(code) };
+  }
+}
+
 // ── Admin ───────────────────────────────────────────────────────────────
 
 /** True only when the `admins/{uid}` doc has the boolean `isAdmin: true`
@@ -434,6 +592,8 @@ function toOrderDoc(id: string, data: Record<string, unknown>): OrderDoc {
     shopName: (data.shopName as string) ?? '',
     phone: (data.phone as string) ?? '',
     email: (data.email as string | null) ?? null,
+    deliveryAddress:
+      typeof data.deliveryAddress === 'string' ? data.deliveryAddress : undefined,
     items: (data.items as OrderItem[]) ?? [],
     total: (data.total as number) ?? 0,
     status: (data.status as OrderStatus) ?? 'pending',
@@ -460,6 +620,7 @@ export async function placeOrder(
   }
   const user = getCurrentUser();
   const orderNo = makeOrderNo();
+  const deliveryAddress = input.deliveryAddress?.trim().slice(0, 500) || undefined;
   const orderData = {
     orderNo,
     ownerUid: user ? user.uid : null,
@@ -467,6 +628,7 @@ export async function placeOrder(
     shopName: input.shopName,
     phone: input.phone,
     email: input.email ?? null,
+    ...(deliveryAddress ? { deliveryAddress } : {}),
     items: input.items.map((i) => ({
       slug: i.slug,
       name: i.name,
@@ -487,6 +649,7 @@ export async function placeOrder(
         name: input.name,
         email: input.email ?? user.email ?? '',
         phone: input.phone,
+        ...(input.shopName.trim() ? { shopName: input.shopName.trim() } : {}),
       });
     } else {
       // Guest retailer record, keyed by phone — created/updated on order.
@@ -496,6 +659,7 @@ export async function placeOrder(
           name: input.name,
           shopName: input.shopName,
           phone: input.phone,
+          ...(deliveryAddress ? { address: deliveryAddress } : {}),
           lastOrderAt: serverTimestamp(),
         },
         { merge: true },
@@ -552,6 +716,49 @@ export async function getAllOrders(): Promise<OrderDoc[] | null> {
     return snap.docs.map((s) => toOrderDoc(s.id, s.data()));
   } catch (err) {
     console.error('getAllOrders failed:', err);
+    return null;
+  }
+}
+
+export interface CustomerRecord extends CustomerProfile {
+  uid: string;
+}
+
+/** All registered customers, newest first (admin only — rules enforce
+ *  it). Sorted client-side: an orderBy('createdAt') query would silently
+ *  drop profile docs that have no createdAt field. */
+export async function getAllCustomers(): Promise<CustomerRecord[] | null> {
+  const d = getFirestoreDb();
+  if (!d) return null;
+  try {
+    const snap = await getDocs(query(collection(d, 'customers'), limit(500)));
+    const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+    const rows = snap.docs.map((s) => {
+      const data = s.data() as Partial<CustomerProfile>;
+      return {
+        uid: s.id,
+        name: str(data.name),
+        email: str(data.email),
+        phone: str(data.phone),
+        shopName: str(data.shopName),
+        addressLine1: str(data.addressLine1),
+        addressLine2: str(data.addressLine2),
+        landmark: str(data.landmark),
+        city: str(data.city),
+        state: str(data.state),
+        pin: str(data.pin),
+        createdAt: data.createdAt,
+        updatedAt: data.updatedAt,
+      } satisfies CustomerRecord;
+    });
+    const secs = (v: unknown): number =>
+      v && typeof v === 'object' && 'seconds' in v
+        ? Number((v as { seconds: number }).seconds) || 0
+        : 0;
+    rows.sort((a, b) => secs(b.createdAt) - secs(a.createdAt));
+    return rows;
+  } catch (err) {
+    console.error('getAllCustomers failed:', err);
     return null;
   }
 }

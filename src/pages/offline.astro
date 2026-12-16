@@ -1,0 +1,63 @@
+---
+// SS Accessories — offline fallback.
+// Precached by the service worker (public/sw.js) and shown when a page
+// cannot load because the connection is down. Keep it simple: it must
+// make sense with no network at all.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSettings, ownerWhatsApp, formatPhoneDisplay, phoneTelLink } from '../lib/settings';
+
+const settings = await getSettings();
+const ownerWa = ownerWhatsApp(settings);
+const phoneDisplay = formatPhoneDisplay(settings.phone);
+---
+
+<BaseLayout title="You are offline — SS Accessories">
+  <div class="mx-auto mt-10 max-w-md rounded-xl border border-line bg-card p-6 text-center">
+    <h1 class="text-2xl font-bold text-ink-black">You are offline</h1>
+    <p class="mt-2 text-sm leading-relaxed text-ink">
+      This page could not load because your internet connection is down.
+      Please check your connection and try again. Pages you opened before
+      may still work from this device.
+    </p>
+    <button
+      type="button"
+      id="offline-retry"
+      class="mt-5 w-full rounded-lg bg-brand px-4 py-2.5 font-semibold text-black transition hover:bg-brand-dark"
+    >
+      Try again
+    </button>
+    <div class="mt-5 space-y-2 text-sm">
+      {
+        settings.phone && (
+          <p>
+            <a href={phoneTelLink(settings.phone)} class="font-semibold text-brand-ink hover:underline">
+              Call the shop: {phoneDisplay}
+            </a>
+          </p>
+        )
+      }
+      {
+        ownerWa && (
+          <p>
+            <a
+              href={`https://wa.me/${ownerWa}`}
+              target="_blank"
+              rel="noopener"
+              class="font-semibold text-brand-ink hover:underline"
+            >
+              Chat on WhatsApp
+            </a>
+          </p>
+        )
+      }
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('offline-retry')?.addEventListener('click', () => {
+      window.location.reload();
+    });
+    // Connection is back — reload automatically.
+    window.addEventListener('online', () => window.location.reload());
+  </script>
+</BaseLayout>

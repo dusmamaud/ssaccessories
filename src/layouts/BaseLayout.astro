@@ -129,6 +129,27 @@ const showAnnouncement =
     <Footer settings={settings} />
     <BottomNav />
     <CookieBanner />
+    {/* Service-worker update bar — shown by the script below when a new
+        version is waiting; Refresh activates it and reloads the page. */}
+    <div
+      id="sw-update-bar"
+      class="fixed inset-x-0 bottom-14 z-50 hidden border-t border-line bg-white shadow-[0_-2px_12px_rgba(0,0,0,0.08)] sm:bottom-0"
+      role="region"
+      aria-label="Update available"
+    >
+      <div class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <p class="text-sm font-medium text-ink-black">
+          Update available — refresh to get the latest version.
+        </p>
+        <button
+          type="button"
+          id="sw-update-refresh"
+          class="shrink-0 rounded-md bg-brand px-4 py-2 text-sm font-semibold text-black transition hover:bg-brand-dark"
+        >
+          Refresh
+        </button>
+      </div>
+    </div>
     {/* Spacer so the fixed mobile bottom nav never covers the footer's
         bottom edge when scrolled to the very bottom. */}
     <div class="h-14 sm:hidden" aria-hidden="true"></div>
@@ -157,11 +178,54 @@ const showAnnouncement =
       // ── Service worker (production only — a dev SW would serve stale
       //    cached chunks and break HMR; localhost preview is a secure
       //    context, so it registers fine there too when built) ────────
+      // Update flow: a new worker installs and WAITS (sw.js does not
+      // skipWaiting on install). We show the update bar; Refresh posts
+      // SKIP_WAITING, and controllerchange reloads once the new worker
+      // takes over. First-ever install has no controller, so no bar.
       if ('serviceWorker' in navigator && import.meta.env.PROD) {
+        const updateBar = document.getElementById('sw-update-bar');
+        const refreshBtn = document.getElementById('sw-update-refresh');
+        let waitingWorker: ServiceWorker | null = null;
+        let reloading = false;
+
+        function showUpdateBar(worker: ServiceWorker) {
+          waitingWorker = worker;
+          updateBar?.classList.remove('hidden');
+        }
+
+        refreshBtn?.addEventListener('click', () => {
+          waitingWorker?.postMessage({ type: 'SKIP_WAITING' });
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (reloading) return;
+          reloading = true;
+          window.location.reload();
+        });
+
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch((err) => {
-            console.warn('Service worker registration failed:', err);
-          });
+          navigator.serviceWorker
+            .register('/sw.js')
+            .then((registration) => {
+              if (registration.waiting && navigator.serviceWorker.controller) {
+                showUpdateBar(registration.waiting);
+              }
+              registration.addEventListener('updatefound', () => {
+                const installing = registration.installing;
+                if (!installing) return;
+                installing.addEventListener('statechange', () => {
+                  if (
+                    installing.state === 'installed' &&
+                    navigator.serviceWorker.controller
+                  ) {
+                    showUpdateBar(installing);
+                  }
+                });
+              });
+            })
+            .catch((err) => {
+              console.warn('Service worker registration failed:', err);
+            });
         });
       }
 

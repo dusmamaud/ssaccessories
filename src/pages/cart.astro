@@ -135,6 +135,66 @@ const ownerWa = ownerWhatsApp(settings);
                 Please enter a valid 10-digit Indian mobile number.
               </p>
             </div>
+            <fieldset class="space-y-3">
+              <legend class="text-sm font-semibold text-ink-black">
+                Delivery address (optional)
+              </legend>
+              <div>
+                <label for="order-address" class="text-sm font-medium text-ink-black">
+                  Address
+                </label>
+                <input
+                  id="order-address"
+                  type="text"
+                  autocomplete="street-address"
+                  placeholder="Shop / house number, street, area"
+                  class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="order-city" class="text-sm font-medium text-ink-black">
+                    City / Town
+                  </label>
+                  <input
+                    id="order-city"
+                    type="text"
+                    autocomplete="address-level2"
+                    placeholder="e.g. Bijni"
+                    class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+                <div>
+                  <label for="order-state" class="text-sm font-medium text-ink-black">
+                    State
+                  </label>
+                  <input
+                    id="order-state"
+                    type="text"
+                    autocomplete="address-level1"
+                    placeholder="e.g. Assam"
+                    class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                  />
+                </div>
+              </div>
+              <div>
+                <label for="order-pin" class="text-sm font-medium text-ink-black">
+                  PIN code
+                </label>
+                <input
+                  id="order-pin"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="postal-code"
+                  maxlength="6"
+                  placeholder="e.g. 783390"
+                  class="mt-1 w-full rounded-lg border border-line bg-white px-3 py-2 text-ink-black outline-none focus:border-brand focus:ring-2 focus:ring-brand/30"
+                />
+                <p id="order-pin-error" class="mt-1 hidden text-sm text-red-600">
+                  Please enter a valid 6-digit PIN code.
+                </p>
+              </div>
+            </fieldset>
             <p id="order-error" class="hidden text-sm text-red-600"></p>
             <button
               type="submit"
@@ -206,6 +266,7 @@ const ownerWa = ownerWhatsApp(settings);
       signOutUser,
       placeOrder,
       getCurrentUser,
+      formatDeliveryAddress,
       type CustomerProfile,
     } from '../lib/firebase';
     import { el } from '../lib/dom';
@@ -222,6 +283,11 @@ const ownerWa = ownerWhatsApp(settings);
     const shopInput = el<HTMLInputElement>('order-shop');
     const phoneInput = el<HTMLInputElement>('order-phone');
     const phoneError = el<HTMLParagraphElement>('order-phone-error');
+    const addressInput = el<HTMLInputElement>('order-address');
+    const cityInput = el<HTMLInputElement>('order-city');
+    const stateInput = el<HTMLInputElement>('order-state');
+    const pinInput = el<HTMLInputElement>('order-pin');
+    const pinError = el<HTMLParagraphElement>('order-pin-error');
     const orderError = el<HTMLParagraphElement>('order-error');
     const submitBtn = el<HTMLButtonElement>('order-submit');
     const anywayBtn = el<HTMLButtonElement>('order-whatsapp-anyway');
@@ -262,7 +328,16 @@ const ownerWa = ownerWhatsApp(settings);
       showAccountStep();
       if (prof) {
         if (!nameInput.value && prof.name) nameInput.value = prof.name;
+        if (!shopInput.value && prof.shopName) shopInput.value = prof.shopName;
         if (!phoneInput.value && prof.phone) phoneInput.value = prof.phone.replace(/^91/, '');
+        // Saved delivery address (from /account/) prefills checkout.
+        const savedAddress = [prof.addressLine1, prof.addressLine2, prof.landmark]
+          .filter(Boolean)
+          .join(', ');
+        if (!addressInput.value && savedAddress) addressInput.value = savedAddress;
+        if (!cityInput.value && prof.city) cityInput.value = prof.city;
+        if (!stateInput.value && prof.state) stateInput.value = prof.state;
+        if (!pinInput.value && prof.pin) pinInput.value = prof.pin;
       }
     });
 
@@ -278,7 +353,17 @@ const ownerWa = ownerWhatsApp(settings);
     const savedPhone = getBuyerPhone();
     if (savedPhone) phoneInput.value = savedPhone.replace(/^91/, '');
 
-    function buildSummary(items: CartItem[], name: string, shop: string, phone: string, orderNo?: string): string {
+    /** Formatted delivery address from the structured checkout fields. */
+    function readDeliveryAddress(): string {
+      return formatDeliveryAddress({
+        addressLine1: addressInput.value.trim(),
+        city: cityInput.value.trim(),
+        state: stateInput.value.trim(),
+        pin: pinInput.value.trim(),
+      });
+    }
+
+    function buildSummary(items: CartItem[], name: string, shop: string, phone: string, orderNo?: string, deliveryAddress?: string): string {
       const lines = ['New order — SS Accessories', '--------------------------'];
       if (orderNo) lines.push(`Order no: ${orderNo}`);
       items.forEach((item, i) => {
@@ -298,6 +383,7 @@ const ownerWa = ownerWhatsApp(settings);
       lines.push(`Retailer: ${name}`);
       if (shop) lines.push(`Shop: ${shop}`);
       lines.push(`WhatsApp: +${phone}`);
+      if (deliveryAddress) lines.push(`Delivery address: ${deliveryAddress}`);
       return lines.join('\n');
     }
 
@@ -393,6 +479,14 @@ const ownerWa = ownerWhatsApp(settings);
         nameInput.focus();
         return;
       }
+      const pin = pinInput.value.trim();
+      pinError.classList.add('hidden');
+      if (pin && !/^[1-9][0-9]{5}$/.test(pin)) {
+        pinError.classList.remove('hidden');
+        pinInput.focus();
+        return;
+      }
+      const deliveryAddress = readDeliveryAddress();
       setBuyerPhone(phone);
 
       const items = loadCart();
@@ -416,6 +510,7 @@ const ownerWa = ownerWhatsApp(settings);
             shopName: shop,
             phone,
             email: profile?.email ?? getCurrentUser()?.email ?? null,
+            deliveryAddress: deliveryAddress || undefined,
             items: items.map((i) => ({ slug: i.slug, name: i.name, price: i.price, qty: i.qty, photo: i.photo })),
             total: priced,
           }),
@@ -425,7 +520,7 @@ const ownerWa = ownerWhatsApp(settings);
           orderError.textContent =
             'Could not save the order to the shop records — you can still send it on WhatsApp below.';
           orderError.classList.remove('hidden');
-          pendingSummary = buildSummary(items, name, shop, phone);
+          pendingSummary = buildSummary(items, name, shop, phone, undefined, deliveryAddress);
           anywayBtn.classList.remove('hidden');
           submitBtn.removeAttribute('disabled');
           submitBtn.textContent = 'Place order on WhatsApp';
@@ -435,7 +530,7 @@ const ownerWa = ownerWhatsApp(settings);
 
       const orderNo = saved?.orderNo;
       pendingOrderNo = orderNo ?? '';
-      const summary = buildSummary(items, name, shop, phone, orderNo);
+      const summary = buildSummary(items, name, shop, phone, orderNo, deliveryAddress);
       pendingSummary = summary;
       clearCart();
 

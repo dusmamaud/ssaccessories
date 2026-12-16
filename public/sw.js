@@ -1,11 +1,18 @@
 // SS Accessories — service worker (hand-written, no dependency).
 //
 // Strategies:
-//   navigations (HTML pages)  — network-first, cache fallback when offline
+//   private/account pages     — network-only, never cached (see below)
+//   navigations (HTML pages)  — network-first, cache fallback when offline,
+//                               then the precached /offline/ page
 //   /_astro/* (hashed assets) — cache-first (immutable: URL changes when
 //                               the content changes, so stale is impossible)
 //   fonts / icons / manifest  — stale-while-revalidate
 //   everything else same-origin GET — stale-while-revalidate
+//
+// Updates: a new worker waits instead of taking over mid-visit. The page
+// shows an "Update available — Refresh" bar (BaseLayout) and posts
+// SKIP_WAITING when the user accepts; only then does the new worker
+// activate and the page reload.
 //
 // HARD RULE — Firebase is NEVER cached:
 //   Auth, Firestore, Storage and every other Firebase/Google API request
@@ -19,10 +26,31 @@
 // Versioned cache: bump CACHE_VERSION on any strategy change; activate
 // deletes every older cache, so users never get stuck on stale assets.
 
-const CACHE_VERSION = 'ss-accessories-v1';
+const CACHE_VERSION = 'ss-accessories-v2';
 
-// Minimal shell cached at install so the homepage works offline.
-const PRECACHE_URLS = ['/', '/site.webmanifest', '/favicon.ico'];
+// Minimal shell cached at install so the homepage works offline, plus
+// the offline fallback page for everything else.
+const PRECACHE_URLS = ['/', '/offline/', '/site.webmanifest', '/favicon.ico'];
+
+// Account / checkout / admin pages: network-only, NEVER cached — a
+// cached copy could show one retailer's account state to the next user
+// of a shared phone, and these pages are useless offline anyway.
+const PRIVATE_PATHS = [
+  '/admin',
+  '/login',
+  '/signup',
+  '/my-orders',
+  '/account',
+  '/cart',
+  '/order-success',
+  '/keystatic',
+];
+
+function isPrivatePath(pathname) {
+  return PRIVATE_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(p + '/'),
+  );
+}
 
 // Firebase / Google API hosts — network-only, always. (Belt and braces:
 // the same-origin rule below already excludes them, since every Firebase
@@ -53,12 +81,18 @@ function storeInCache(request, response) {
 }
 
 self.addEventListener('install', (event) => {
+  // No skipWaiting here: an updated worker waits until the user accepts
+  // the update bar (SKIP_WAITING message below). The very first install
+  // activates on its own because there is no older worker to wait for.
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE_URLS)),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -90,11 +124,29 @@ self.addEventListener('fetch', (event) => {
   //    (wa.me, Google sign-in popup, any CDN) goes to the network.
   if (url.origin !== self.location.origin) return;
 
-  // 4. Keystatic admin is server-rendered — never cache it.
-  if (url.pathname.startsWith('/keystatic')) return;
+  // 4. Account / checkout / admin / Keystatic pages: network-only,
+  //    never cached. A navigation that fails offline gets the precached
+  //    offline page instead of a stale account screen.
+  if (isPrivatePath(url.pathname)) {
+    if (request.mode === 'navigate') {
+      event.respondWith(
+        fetch(request).catch(() =>
+          caches.match('/offline/').then(
+            (offline) =>
+              offline ||
+              new Response('You are offline. Please check your connection and try again.', {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain' },
+              }),
+          ),
+        ),
+      );
+    }
+    return;
+  }
 
   // Navigations: network-first so pages are always fresh; fall back to
-  // the cached copy (or the cached homepage) when offline.
+  // the cached copy, then the precached offline page, when offline.
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -106,9 +158,9 @@ self.addEventListener('fetch', (event) => {
           caches.match(request).then(
             (cached) =>
               cached ||
-              caches.match('/').then(
-                (home) =>
-                  home ||
+              caches.match('/offline/').then(
+                (offline) =>
+                  offline ||
                   new Response('You are offline. Please check your connection and try again.', {
                     status: 503,
                     headers: { 'Content-Type': 'text/plain' },

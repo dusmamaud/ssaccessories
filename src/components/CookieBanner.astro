@@ -8,7 +8,8 @@
 // record the choice; declining breaks nothing, the cart and sign-in keep
 // working. The choice is stored in localStorage (same as the cart) under
 // a versioned key, so a future wording/category change can re-show it.
-// The footer "Cookie Settings" button re-opens the banner.
+// Consent expires after 12 months (stored with a timestamp) and the
+// banner is shown again. The footer "Cookie Settings" button re-opens it.
 ---
 
 <div
@@ -47,11 +48,21 @@
 
 <script>
   const CONSENT_KEY = 'ss-cookie-consent-v1';
+  const CONSENT_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000; // 12 months
   const banner = document.getElementById('cookie-banner');
 
   function readChoice() {
     try {
-      return window.localStorage.getItem(CONSENT_KEY);
+      const raw = window.localStorage.getItem(CONSENT_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      // Legacy values were a plain 'accepted'/'declined' string with no
+      // timestamp — age unknown, so ask once more and store it properly.
+      if (!parsed || typeof parsed.choice !== 'string' || typeof parsed.ts !== 'number') {
+        return null;
+      }
+      if (Date.now() - parsed.ts > CONSENT_MAX_AGE_MS) return null; // expired
+      return parsed.choice;
     } catch {
       return null;
     }
@@ -63,7 +74,10 @@
 
   function hideBanner(choice) {
     try {
-      window.localStorage.setItem(CONSENT_KEY, choice);
+      window.localStorage.setItem(
+        CONSENT_KEY,
+        JSON.stringify({ choice, ts: Date.now() }),
+      );
     } catch {
       // Private mode / storage blocked — banner just hides for this visit.
     }

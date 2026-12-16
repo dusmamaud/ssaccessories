@@ -148,12 +148,18 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
     </span>
     <span data-auth-in class="hidden items-center gap-1 max-lg:hidden">
       <a
-        href="/my-orders/" data-astro-prefetch
-        aria-label="My orders"
+        href="/account/" data-astro-prefetch
+        aria-label="My account"
         class="flex h-10 items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
       >
         <User size={20} weight="bold" />
         <span data-auth-name class="max-w-24 truncate"></span>
+      </a>
+      <a
+        href="/my-orders/" data-astro-prefetch
+        class="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-white/80 transition hover:bg-white/10 hover:text-white"
+      >
+        My orders
       </a>
       <button
         type="button"
@@ -283,11 +289,20 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       </li>
       <li data-auth-in class="hidden">
         <a
+          href="/account/" data-astro-prefetch
+          aria-current={isCurrent('/account') ? 'page' : undefined}
+          class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/account') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
+        >
+          <User size={20} weight="bold" className="shrink-0" /> <span data-auth-name></span>
+        </a>
+      </li>
+      <li data-auth-in class="hidden">
+        <a
           href="/my-orders/" data-astro-prefetch
           aria-current={isCurrent('/my-orders') ? 'page' : undefined}
           class={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-base font-medium ${isCurrent('/my-orders') ? 'bg-brand-light font-semibold text-brand-ink' : 'text-ink-black hover:bg-black/5'}`}
         >
-          <User size={20} weight="bold" className="shrink-0" /> <span data-auth-name></span>
+          <User size={20} weight="bold" /> My orders
         </a>
       </li>
       <li data-auth-in class="hidden">
@@ -408,6 +423,26 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
   const authInEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-in]'));
   const authNameEls = Array.from(document.querySelectorAll<HTMLElement>('[data-auth-name]'));
 
+  // Cached first name: rendered immediately on the next visit so the
+  // header does not flash Sign in / Sign up while Firebase Auth restores
+  // the session. onAuthChange below confirms (or clears) it.
+  const AUTH_NAME_KEY = 'ss-auth-name';
+  function readCachedName(): string {
+    try {
+      return localStorage.getItem(AUTH_NAME_KEY) ?? '';
+    } catch {
+      return '';
+    }
+  }
+  function writeCachedName(name: string): void {
+    try {
+      if (name) localStorage.setItem(AUTH_NAME_KEY, name);
+      else localStorage.removeItem(AUTH_NAME_KEY);
+    } catch {
+      // Storage blocked — the header just waits for Auth as before.
+    }
+  }
+
   function applyAuthState(
     user: { displayName?: string | null; email?: string | null } | null,
     profile: { name?: string } | null,
@@ -429,8 +464,12 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
       authNameEls.forEach((el) => {
         el.textContent = name;
       });
+      writeCachedName(name);
     }
   }
+
+  const cachedName = readCachedName();
+  if (cachedName) applyAuthState({ displayName: cachedName }, null);
 
   async function hasStoredFirebaseSession(): Promise<boolean> {
     // localStorage persistence (the fallback Firebase tries after IndexedDB).
@@ -470,12 +509,30 @@ const websiteLabel = (settings.websiteUrl ?? '').replace(/^https?:\/\//, '').rep
 
   hasStoredFirebaseSession()
     .then(async (hasSession) => {
-      if (!hasSession) return; // anonymous visitor — header stays logged-out
+      if (!hasSession) {
+        // No stored session — drop any stale cached name and show the
+        // logged-out header. Anonymous visitors never download Firebase.
+        if (cachedName) {
+          writeCachedName('');
+          applyAuthState(null, null);
+        }
+        return;
+      }
       const { onAuthChange, signOutUser } = await import('../lib/firebase');
-      onAuthChange((user, profile) => applyAuthState(user, profile));
+      onAuthChange((user, profile) => {
+        if (!user) writeCachedName('');
+        applyAuthState(user, profile);
+      });
       document.querySelectorAll<HTMLElement>('[data-auth-logout]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           await signOutUser();
+          writeCachedName('');
+          // Forget the remembered buyer phone; the cart stays as it is.
+          try {
+            localStorage.removeItem('ss-buyer-phone');
+          } catch {
+            // Storage blocked — nothing to clear.
+          }
           window.location.href = '/';
         });
       });

@@ -10,7 +10,7 @@ import cloudflare from '@astrojs/cloudflare';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://ssaccessories.pages.dev',
+  site: 'https://ssaccessories.in',
   // Prefetch product pages on hover (the default strategy). Only links
   // that carry data-astro-prefetch are prefetched — prefetchAll stays
   // OFF, so a 90-link category grid costs nothing until a link is
@@ -25,7 +25,13 @@ export default defineConfig({
     react(),
     markdoc(),
     keystatic(),
-    sitemap(),
+    sitemap({
+      // Account / checkout / utility pages do not belong in search results.
+      filter: (page) =>
+        !/\/(admin|login|signup|my-orders|account|cart|order-success|offline|keystatic)(\/|$)/.test(
+          new URL(page).pathname,
+        ),
+    }),
   ],
   vite: {
     plugins: [tailwindcss()],
