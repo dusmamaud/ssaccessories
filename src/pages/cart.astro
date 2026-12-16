@@ -284,6 +284,7 @@ const ownerWa = ownerWhatsApp(settings);
       items.forEach((item, i) => {
         const lineTotal = item.price != null ? ` — ${formatINR(item.price * item.qty)}` : ' — Price on request';
         lines.push(`${i + 1}. ${item.name} × ${item.qty}${lineTotal}`);
+        lines.push(`   https://ssaccessories.in/product/${item.slug}/`);
       });
       const { priced, hasOnRequest } = cartTotal();
       lines.push('--------------------------');
