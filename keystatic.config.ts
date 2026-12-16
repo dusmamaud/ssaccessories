@@ -67,6 +67,13 @@ export default config({
           directory: 'src/assets/images/categories',
           publicPath: '@assets/images/categories/',
         }),
+        homeCover: fields.image({
+          label: 'Homepage circle image',
+          description:
+            'Optional. Shown only in the homepage category circle. Leave empty to use the cover image there. The category page always uses the cover/banner, never this image.',
+          directory: 'src/assets/images/categories',
+          publicPath: '@assets/images/categories/',
+        }),
         bannerImage: fields.image({
           label: 'Category banner image',
           description:
